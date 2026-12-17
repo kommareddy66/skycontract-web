@@ -145,23 +145,8 @@
   </section>
 
   <script type="module" src="app.js"></script>
-    <script type="module" src="app.js?v=9"></script>
-  <script>
-    // Force Launch buttons to open 3D Cockpit directly
-    setInterval(() => {
-      const btn = document.querySelector('#starter-mission-slot button');
-      if (btn && !btn.dataset.wired) {
-        btn.dataset.wired = 'true';
-        btn.innerText = 'Launch Free Starter Mission (3D)';
-        btn.onclick = () => {
-          const seed = 'STARTER-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-          window.location.href = 'cockpit.html?seed=' + seed;
-        };
-      }
-    }, 500);
-  </script>
 </body>
 </html>
 
-</body>
-</html>
+ 
+
