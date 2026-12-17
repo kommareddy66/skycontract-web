@@ -207,16 +207,37 @@ function renderAdminRules(rules) {
   `).join('');
 }
 
-async function saveRule(key) {
-  const rawVal = document.getElementById(`rule-${key}`).value;
-  try {
-    const parsed = JSON.parse(rawVal);
-    const { error } = await sb.from('game_config_rules').update({ rule_value: parsed, updated_at: new Date() }).eq('rule_key', key);
-    if (error) throw error;
-    alert(`Live rule "${key}" updated!`);
-    await refreshAllData();
-  } catch (e) {
-    alert('Invalid JSON value: ' + e.message);
-  }
+async function saveRule(key)
+
+  async function adminAddItem() {
+  const payload = {
+    item_code: document.getElementById('new-code').value.trim(),
+    name: document.getElementById('new-name').value.trim(),
+    category: document.getElementById('new-cat').value,
+    required_license: document.getElementById('new-lic').value,
+    cost_cr: parseInt(document.getElementById('new-cost').value || '0', 10),
+    source_reference: document.getElementById('new-source').value.trim(),
+    specs: JSON.parse(document.getElementById('new-specs').value),
+    status: 'ACTIVE'
+  };
+  const { error } = await sb.from('items_catalog').insert(payload);
+  if (error) return alert('Error adding item: ' + error.message);
+  alert(`Item #${payload.item_code} (${payload.name}) published live!`);
+  await refreshAllData();
 }
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`view-${tabName}`).classList.remove('hidden');
+}
+
+window.login = login;
+window.signup = signup;
+window.logout = logout;
+window.switchTab = switchTab;
+window.acquireItem = acquireItem;
+window.simulateDestroy = simulateDestroy;
+window.saveRule = saveRule;
+window.adminAddItem = adminAddItem;
+window.launch3DSortie = launch3DSortie;
 
