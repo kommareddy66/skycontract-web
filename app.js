@@ -10,9 +10,7 @@ let currentPilot = null;
 let currentHangar = [];
 let gameRules = {};
 
-// Wake up Render Combat Server automatically while pilot is in Hangar
-const RENDER_HEALTH = ['https:/', 'https://onrender.com', 'health'].join('/');
-fetch(RENDER_HEALTH).catch(() => {});
+fetch('https://onrender.com').catch(() => {});
 
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
@@ -132,18 +130,13 @@ function renderHangar(hangar) {
       <div class="card ${isDestroyed ? 'destroyed' : ''}" style="${isDestroyed ? '' : 'border-color:#10b981;'}">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <span class="badge">#${unit.item_code}</span>
-          <span class="badge ${isDestroyed ? 'red' : 'green'}">
-            ${isDestroyed ? 'DESTROYED — UNAVAILABLE' : unit.status}
-          </span>
+          <span class="badge ${isDestroyed ? 'red' : 'green'}">${isDestroyed ? 'DESTROYED — UNAVAILABLE' : unit.status}</span>
         </div>
         <h3 style="margin:4px 0;">${unit.items_catalog?.name || unit.item_code}</h3>
         <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">Fuel Loaded: ${unit.fuel_kg} kg</p>
         ${isDestroyed
           ? `<p style="font-size:12px;color:#fb7185;font-weight:600;margin:0;">Lost in Action. Repurchase in Armory to deploy a new unit.</p>`
-          : `<button class="btn-red" style="width:100%;font-size:12px;" onclick="simulateDestroy('${unit.instance_id}')">
-              Test Combat Loss / Code Bhairav Sacrifice
-            </button>`
-        }
+          : `<button class="btn-red" style="width:100%;font-size:12px;" onclick="simulateDestroy('${unit.instance_id}')">Test Combat Loss / Code Bhairav Sacrifice</button>`}
       </div>
     `;
   }).join('');
@@ -192,9 +185,7 @@ function renderOperations(ops) {
         <h3 style="margin:4px 0;">${op.title}</h3>
         <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">${op.description}</p>
         <div style="font-size:11px;font-family:monospace;color:#22d3ee;margin-bottom:12px;">Next Dynamic Seed: ${uniqueSeed}</div>
-        <button class="btn-cyan" style="width:100%;" onclick="launch3DSortie('${uniqueSeed}', false)">
-          Deploy 3D Sortie (${op.base_reward_cr} CR Base)
-        </button>
+        <button class="btn-cyan" style="width:100%;" onclick="launch3DSortie('${uniqueSeed}', false)">Deploy 3D Sortie (${op.base_reward_cr} CR Base)</button>
       </div>
     `;
   }).join('');
@@ -220,3 +211,12 @@ async function saveRule(key) {
   const rawVal = document.getElementById(`rule-${key}`).value;
   try {
     const parsed = JSON.parse(rawVal);
+    const { error } = await sb.from('game_config_rules').update({ rule_value: parsed, updated_at: new Date() }).eq('rule_key', key);
+    if (error) throw error;
+    alert(`Live rule "${key}" updated!`);
+    await refreshAllData();
+  } catch (e) {
+    alert('Invalid JSON value (use true, false, or a number): ' + e.message);
+  }
+}
+
