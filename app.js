@@ -10,6 +10,9 @@ let currentUser = null;
 let currentPilot = null;
 let gameRules = {};
 
+// Wake up Render Combat Server automatically while pilot is in Hangar
+fetch(['https:/', 'skycontract-server.onrender.com', 'health'].join('/')).catch(() => {});
+
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
   if (session) initDashboard(session.user);
