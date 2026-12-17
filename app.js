@@ -11,7 +11,8 @@ let currentHangar = [];
 let gameRules = {};
 
 // Wake up Render Combat Server automatically while pilot is in Hangar
-fetch(['https:/', 'https://skycontract-server.onrender.com', 'health'].join('/')).catch(() => {});
+const RENDER_HEALTH = ['https:/', 'https://onrender.com', 'health'].join('/');
+fetch(RENDER_HEALTH).catch(() => {});
 
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
@@ -20,7 +21,7 @@ async function checkSession() {
 checkSession();
 
 async function login() {
-  const email = document.getElementById('email').value;
+  const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
   document.getElementById('auth-msg').innerText = 'Signing in...';
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -29,7 +30,7 @@ async function login() {
 }
 
 async function signup() {
-  const email = document.getElementById('email').value;
+  const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
   const { data, error } = await sb.auth.signUp({ email, password });
   if (error) return (document.getElementById('auth-msg').innerText = error.message);
@@ -219,5 +220,3 @@ async function saveRule(key) {
   const rawVal = document.getElementById(`rule-${key}`).value;
   try {
     const parsed = JSON.parse(rawVal);
-    const { error } = await sb.from('game_config_rules').update({ rule_value: parsed, updated_at: new Date() }).eq('rule_key', key);
-    if (error) throw error;
