@@ -4,14 +4,14 @@ const { createClient } = await import(SUPABASE_LIB);
 const SUPABASE_URL = ['https:/', 'twulqmeovfqhnzcrouvs.supabase.co'].join('/');
 const SUPABASE_KEY = 'sb_publishable_amPB8TB-sa8tjt1aTcf9iQ_5JGrWxob';
 
-
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentPilot = null;
+let currentHangar = [];
 let gameRules = {};
 
 // Wake up Render Combat Server automatically while pilot is in Hangar
-fetch(['https:/', 'skycontract-server.onrender.com', 'health'].join('/')).catch(() => {});
+fetch(['https:/', 'https://onrender.com', 'health'].join('/')).catch(() => {});
 
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
@@ -82,7 +82,8 @@ async function refreshAllData() {
     .select('*, items_catalog(name, category)')
     .eq('user_id', currentUser.id)
     .order('acquired_at', { ascending: false });
-  renderHangar(hangar || []);
+  currentHangar = hangar || [];
+  renderHangar(currentHangar);
 
   const { data: ops } = await sb.from('critical_operations').select('*');
   renderOperations(ops || []);
@@ -153,11 +154,30 @@ async function simulateDestroy(instanceId) {
   await refreshAllData();
 }
 
+function launch3DSortie(seed, isStarter = false) {
+  const readyJet = currentHangar.find(u => u.status === 'READY' && u.items_catalog?.category === 'fighter_jet');
+  if (!readyJet && !isStarter) {
+    alert('No READY Fighter Jet in your Serialized Hangar! Go to Tab 1 (Armory) and acquire a jet first.');
+    return switchTab('armory');
+  }
+  const readyGhatak = currentHangar.find(u => u.status === 'READY' && u.items_catalog?.category === 'loyal_wingman');
+  const params = new URLSearchParams({
+    seed,
+    jetInstance: readyJet ? readyJet.instance_id : '',
+    jetCode: readyJet ? readyJet.item_code : '1001',
+    jetName: readyJet ? readyJet.items_catalog.name : 'HAL Tejas Mk1A',
+    ghatakInstance: readyGhatak ? readyGhatak.instance_id : '',
+    ghatakCode: readyGhatak ? readyGhatak.item_code : ''
+  });
+  window.location.href = `cockpit.html?${params.toString()}`;
+}
+
 function renderOperations(ops) {
   const starterSlot = document.getElementById('starter-mission-slot');
+  const starterSeed = 'STARTER-' + Math.random().toString(36).substring(2, 8).toUpperCase();
   starterSlot.innerHTML = currentPilot.free_starter_mission_used
     ? `<span class="badge">Free Starter Mission Claimed</span>`
-    : `<button class="btn-green" onclick="alert('Launching Free Preconfigured Starter Sortie with Dynamic Seed!')">Launch Free Starter Mission</button>`;
+    : `<button class="btn-green" onclick="launch3DSortie('${starterSeed}', true)">Launch Free Starter Mission (3D)</button>`;
 
   const grid = document.getElementById('ops-grid');
   grid.innerHTML = ops.map(op => {
@@ -171,8 +191,8 @@ function renderOperations(ops) {
         <h3 style="margin:4px 0;">${op.title}</h3>
         <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">${op.description}</p>
         <div style="font-size:11px;font-family:monospace;color:#22d3ee;margin-bottom:12px;">Next Dynamic Seed: ${uniqueSeed}</div>
-        <button class="btn-cyan" style="width:100%;" onclick="alert('Mission initialized with ${uniqueSeed}! Enemy radar & swarm positions randomized.')">
-          Deploy Sortie (${op.base_reward_cr} CR Base)
+        <button class="btn-cyan" style="width:100%;" onclick="launch3DSortie('${uniqueSeed}', false)">
+          Deploy 3D Sortie (${op.base_reward_cr} CR Base)
         </button>
       </div>
     `;
@@ -201,42 +221,3 @@ async function saveRule(key) {
     const parsed = JSON.parse(rawVal);
     const { error } = await sb.from('game_config_rules').update({ rule_value: parsed, updated_at: new Date() }).eq('rule_key', key);
     if (error) throw error;
-    alert(`Live rule "${key}" updated!`);
-    await refreshAllData();
-  } catch (e) {
-    alert('Invalid JSON value (use true, false, or a number): ' + e.message);
-  }
-}
-
-async function adminAddItem() {
-  const payload = {
-    item_code: document.getElementById('new-code').value.trim(),
-    name: document.getElementById('new-name').value.trim(),
-    category: document.getElementById('new-cat').value,
-    required_license: document.getElementById('new-lic').value,
-    cost_cr: parseInt(document.getElementById('new-cost').value || '0', 10),
-    source_reference: document.getElementById('new-source').value.trim(),
-    specs: JSON.parse(document.getElementById('new-specs').value),
-    status: 'ACTIVE'
-  };
-  const { error } = await sb.from('items_catalog').insert(payload);
-  if (error) return alert('Error adding item: ' + error.message);
-  alert(`Item #${payload.item_code} (${payload.name}) published live!`);
-  await refreshAllData();
-}
-
-function switchTab(tabName) {
-  document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
-  document.getElementById(`view-${tabName}`).classList.remove('hidden');
-}
-
-window.login = login;
-window.signup = signup;
-window.logout = logout;
-window.switchTab = switchTab;
-window.acquireItem = acquireItem;
-window.simulateDestroy = simulateDestroy;
-window.saveRule = saveRule;
-window.adminAddItem = adminAddItem;
-
-
