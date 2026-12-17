@@ -142,74 +142,20 @@ function renderHangar(hangar) {
   }).join('');
 }
 
-async function simulateDestroy(instanceId) {
-  await sb.rpc('mark_item_destroyed', { p_instance_id: instanceId });
-  alert('Unit destroyed in action! It is now permanently locked as UNAVAILABLE in your Hangar.');
-  await refreshAllData();
-}
-
-function launch3DSortie(seed, isStarter = false) {
-  const readyJet = currentHangar.find(u => u.status === 'READY' && u.items_catalog?.category === 'fighter_jet');
-  if (!readyJet && !isStarter) {
-    alert('No READY Fighter Jet in your Serialized Hangar! Go to Tab 1 (Armory) and acquire a jet first.');
-    return switchTab('armory');
+async function saveRule(key) {
+  const rawVal = document.getElementById(`rule-${key}`).value;
+  try {
+    const parsed = JSON.parse(rawVal);
+    const { error } = await sb.from('game_config_rules').update({ rule_value: parsed, updated_at: new Date() }).eq('rule_key', key);
+    if (error) throw error;
+    alert(`Live rule "${key}" updated!`);
+    await refreshAllData();
+  } catch (e) {
+    alert('Invalid JSON value: ' + e.message);
   }
-  const readyGhatak = currentHangar.find(u => u.status === 'READY' && u.items_catalog?.category === 'loyal_wingman');
-  const params = new URLSearchParams({
-    seed,
-    jetInstance: readyJet ? readyJet.instance_id : '',
-    jetCode: readyJet ? readyJet.item_code : '1001',
-    jetName: readyJet ? readyJet.items_catalog.name : 'HAL Tejas Mk1A',
-    ghatakInstance: readyGhatak ? readyGhatak.instance_id : '',
-    ghatakCode: readyGhatak ? readyGhatak.item_code : ''
-  });
-  window.location.href = `cockpit.html?${params.toString()}`;
 }
 
-function renderOperations(ops) {
-  const starterSlot = document.getElementById('starter-mission-slot');
-  const starterSeed = 'STARTER-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-  starterSlot.innerHTML = currentPilot.free_starter_mission_used
-    ? `<span class="badge">Free Starter Mission Claimed</span>`
-    : `<button class="btn-green" onclick="launch3DSortie('${starterSeed}', true)">Launch Free Starter Mission (3D)</button>`;
-
-  const grid = document.getElementById('ops-grid');
-  grid.innerHTML = ops.map(op => {
-    const uniqueSeed = 'SEED-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    return `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:#fbbf24;font-weight:700;margin-bottom:4px;">
-          <span>${op.reward_multiplier}x REWARD</span>
-          <span>${Math.round(op.duration_sec / 60)} MIN</span>
-        </div>
-        <h3 style="margin:4px 0;">${op.title}</h3>
-        <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">${op.description}</p>
-        <div style="font-size:11px;font-family:monospace;color:#22d3ee;margin-bottom:12px;">Next Dynamic Seed: ${uniqueSeed}</div>
-        <button class="btn-cyan" style="width:100%;" onclick="launch3DSortie('${uniqueSeed}', false)">Deploy 3D Sortie (${op.base_reward_cr} CR Base)</button>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderAdminRules(rules) {
-  const list = document.getElementById('admin-rules-list');
-  list.innerHTML = rules.map(r => `
-    <div class="rule-row">
-      <div>
-        <div style="font-size:12px;font-family:monospace;font-weight:700;color:#67e8f9;">${r.rule_key}</div>
-        <div style="font-size:11px;color:#94a3b8;">${r.description || ''}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <input id="rule-${r.rule_key}" type="text" value='${JSON.stringify(r.rule_value)}' style="width:90px;margin:0;text-align:right;font-family:monospace;" />
-        <button class="btn-red" style="padding:8px 12px;" onclick="saveRule('${r.rule_key}')">Save</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-async function saveRule(key)
-
-  async function adminAddItem() {
+async function adminAddItem() {
   const payload = {
     item_code: document.getElementById('new-code').value.trim(),
     name: document.getElementById('new-name').value.trim(),
@@ -221,7 +167,7 @@ async function saveRule(key)
     status: 'ACTIVE'
   };
   const { error } = await sb.from('items_catalog').insert(payload);
-  if (error) return alert('Error adding item: ' + error.message);
+  if (error) return alert('Error: ' + error.message);
   alert(`Item #${payload.item_code} (${payload.name}) published live!`);
   await refreshAllData();
 }
@@ -240,4 +186,3 @@ window.simulateDestroy = simulateDestroy;
 window.saveRule = saveRule;
 window.adminAddItem = adminAddItem;
 window.launch3DSortie = launch3DSortie;
-
