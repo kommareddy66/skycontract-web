@@ -10,7 +10,7 @@ let currentPilot = null;
 let currentHangar = [];
 let gameRules = {};
 
-fetch('https://onrender.com').catch(() => {});
+fetch(['https:/', 'https://onrender.com', 'health'].join('/')).catch(() => {});
 
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
@@ -216,7 +216,7 @@ async function saveRule(key) {
     alert(`Live rule "${key}" updated!`);
     await refreshAllData();
   } catch (e) {
-    alert('Invalid JSON value (use true, false, or a number): ' + e.message);
+    alert('Invalid JSON value: ' + e.message);
   }
 }
 
