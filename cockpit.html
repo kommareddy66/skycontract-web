@@ -30,19 +30,19 @@ const params=new URLSearchParams(location.search), mission=params.get('mission')
 document.getElementById('mission-title').textContent='OP: '+mission.toUpperCase();document.getElementById('seed-tag').textContent='SEED: '+seed;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc9e2);
-scene.fog=new THREE.FogExp2(0xb7d2df,0.000055);
+scene.fog=new THREE.FogExp2(0xc2d9e4,0.000043);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,24000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
+renderer.toneMappingExposure=1.32;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.domElement.className='webgl';document.body.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f5ff,0x59634d,1.65));
-const sun=new THREE.DirectionalLight(0xfff2dc,2.5);
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x78816b,2.35));
+const sun=new THREE.DirectionalLight(0xfff4df,3.2);
 sun.position.set(-2600,4200,-1800);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-2200;sun.shadow.camera.right=2200;
@@ -59,7 +59,7 @@ const terrainGeo=new THREE.PlaneGeometry(18000,18000,190,190);
 terrainGeo.rotateX(-Math.PI/2);
 const tp=terrainGeo.attributes.position;
 const colors=[];
-const low=new THREE.Color(0x526b4c),mid=new THREE.Color(0x71835b),high=new THREE.Color(0x8c9270);
+const low=new THREE.Color(0x71865c),mid=new THREE.Color(0x91a66e),high=new THREE.Color(0xb4a783);
 for(let i=0;i<tp.count;i++){
  const x=tp.getX(i),z=tp.getZ(i),y=terrainHeight(x,z);
  tp.setY(i,y);
@@ -83,7 +83,7 @@ gctx.putImageData(pixels,0,0);
 const groundTexture=new THREE.CanvasTexture(groundCanvas);
 groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;
 groundTexture.repeat.set(18,18);groundTexture.colorSpace=THREE.SRGBColorSpace;
-const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,roughness:1,metalness:0});
+const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,color:0xd5dfc0,roughness:1,metalness:0});
 const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;terrain.receiveShadow=true;scene.add(terrain);
 
@@ -92,14 +92,18 @@ const rockCanvas=document.createElement('canvas');rockCanvas.width=512;rockCanva
 const rockCtx=rockCanvas.getContext('2d'),rockImg=rockCtx.createImageData(512,512);
 for(let y=0;y<512;y++)for(let x=0;x<512;x++){
  const i=(y*512+x)*4;
- const n=Math.random(),vein=Math.sin(x*.09+Math.sin(y*.035)*2)*Math.cos(y*.11);
- const v=Math.max(35,Math.min(190,92+n*52+vein*18));
- rockImg.data[i]=v*.78;rockImg.data[i+1]=v*.86;rockImg.data[i+2]=v*.88;rockImg.data[i+3]=255;
+ const n=Math.random(),strata=Math.sin(y*.105+Math.sin(x*.025)*2.4)*.5+.5;
+ const grain=Math.sin(x*.19+y*.07)*Math.cos(y*.13-x*.04);
+ const v=Math.max(88,Math.min(218,132+n*54+strata*24+grain*10));
+ rockImg.data[i]=Math.min(255,v*1.02);
+ rockImg.data[i+1]=Math.min(255,v*.99);
+ rockImg.data[i+2]=Math.min(255,v*.91);
+ rockImg.data[i+3]=255;
 }
 rockCtx.putImageData(rockImg,0,0);
 const rockTexture=new THREE.CanvasTexture(rockCanvas);
 rockTexture.wrapS=rockTexture.wrapT=THREE.RepeatWrapping;
-rockTexture.repeat.set(2,2);rockTexture.colorSpace=THREE.SRGBColorSpace;
+rockTexture.repeat.set(2.4,2.4);rockTexture.colorSpace=THREE.SRGBColorSpace;
 
 // Natural-looking mountain ranges: irregular displaced ridge meshes rather than repeated cones.
 function makeMountainGeometry(radius,height,seed){
@@ -109,8 +113,8 @@ function makeMountainGeometry(radius,height,seed){
   const t=y/rings;
   for(let s=0;s<segments;s++){
    const ang=s/segments*Math.PI*2;
-   const jag=1+.13*Math.sin(ang*3+seed)+.075*Math.cos(ang*7+seed*2);
-   const profile=Math.pow(1-t,.72);
+   const jag=1+.19*Math.sin(ang*2+seed)+.11*Math.cos(ang*5+seed*2)+.045*Math.sin(ang*9+seed*4);
+   const profile=Math.pow(1-t,.58)*(0.82+0.18*Math.sin(t*Math.PI));
    const ridgeNoise=1+.08*Math.sin(t*17+seed)*Math.sin(ang*5+seed);
    const rr=radius*profile*jag*ridgeNoise;
    const yy=height*t + (t>.72?Math.sin(ang*4+seed)*height*.025:0);
@@ -136,7 +140,7 @@ for(let r=0;r<4;r++){
   const height=330+Math.abs(seed)*560+(r===0?70:0);
   const radius=300+r*95+Math.abs(Math.cos(i*7.3+r))*180;
   const geom=makeMountainGeometry(radius,height,seed*9);
-  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,map:rockTexture,roughness:.96,flatShading:false}));
+  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color:0xd6d0c4,map:rockTexture,roughness:.94,metalness:0,flatShading:false}));
   mountain.position.set((i-(count-1)/2)*(560+r*120)+Math.sin(i*4+r)*115,-95,-4100-r*1650+Math.cos(i*2.7+r)*260);
   mountain.rotation.y=seed*.55;
   mountain.castShadow=true;mountain.receiveShadow=true;ridge.add(mountain);
@@ -148,7 +152,7 @@ for(let r=0;r<4;r++){
 const treeTrunkGeo=new THREE.CylinderGeometry(3,5,34,5);
 const treeTopGeo=new THREE.SphereGeometry(1,8,7);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x554b39,roughness:1});
-const leafMat=new THREE.MeshStandardMaterial({color:0x405b43,roughness:1});
+const leafMat=new THREE.MeshStandardMaterial({color:0x66845a,roughness:1});
 const treeCount=520;
 const trunks=new THREE.InstancedMesh(treeTrunkGeo,trunkMat,treeCount);
 const crowns=new THREE.InstancedMesh(treeTopGeo,leafMat,treeCount);
@@ -159,13 +163,13 @@ for(let i=0;i<treeCount;i++){
  const y=terrainHeight(x,z)-92;
  const scale=.55+((Math.sin(i*11.9)*.5+.5)*.9);
  dummy.position.set(x,y+17*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=i*1.7;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
- dummy.position.set(x,y+62*scale,z);dummy.scale.set(30*scale,42*scale,28*scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+ dummy.position.set(x,y+62*scale,z);dummy.scale.set(34*scale,48*scale,31*scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
 }
 trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
 scene.add(trunks,crowns);
 // Detailed procedural Tejas-inspired delta-wing aircraft model.
 const jet=new THREE.Group();
-const airframe=new THREE.MeshStandardMaterial({color:0x9aaab4,metalness:.62,roughness:.38});
+const airframe=new THREE.MeshStandardMaterial({color:0xb8c4ca,metalness:.48,roughness:.34});
 const edgeMat=new THREE.MeshStandardMaterial({color:0x536575,metalness:.5,roughness:.48});
 const canopyMat=new THREE.MeshPhysicalMaterial({color:0x0c526b,metalness:.65,roughness:.16,clearcoat:1,clearcoatRoughness:.08});
 const darkMat=new THREE.MeshStandardMaterial({color:0x172536,metalness:.55,roughness:.55});
