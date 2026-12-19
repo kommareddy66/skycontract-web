@@ -41,8 +41,8 @@ renderer.toneMappingExposure=1.32;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.domElement.className='webgl';document.body.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xeaf6ff,0x78816b,2.35));
-const sun=new THREE.DirectionalLight(0xfff4df,3.2);
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x777c69,2.0));
+const sun=new THREE.DirectionalLight(0xfff3df,2.8);
 sun.position.set(-2600,4200,-1800);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-2200;sun.shadow.camera.right=2200;
@@ -59,7 +59,7 @@ const terrainGeo=new THREE.PlaneGeometry(18000,18000,190,190);
 terrainGeo.rotateX(-Math.PI/2);
 const tp=terrainGeo.attributes.position;
 const colors=[];
-const low=new THREE.Color(0x71865c),mid=new THREE.Color(0x91a66e),high=new THREE.Color(0xb4a783);
+const low=new THREE.Color(0x687c56),mid=new THREE.Color(0x84966a),high=new THREE.Color(0xa8a184);
 for(let i=0;i<tp.count;i++){
  const x=tp.getX(i),z=tp.getZ(i),y=terrainHeight(x,z);
  tp.setY(i,y);
@@ -87,62 +87,51 @@ const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:grou
 const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;terrain.receiveShadow=true;scene.add(terrain);
 
-// Procedural rock albedo/roughness texture: generated locally, no external asset dependency.
-const rockCanvas=document.createElement('canvas');rockCanvas.width=512;rockCanvas.height=512;
-const rockCtx=rockCanvas.getContext('2d'),rockImg=rockCtx.createImageData(512,512);
-for(let y=0;y<512;y++)for(let x=0;x<512;x++){
- const i=(y*512+x)*4;
- const n=Math.random(),strata=Math.sin(y*.105+Math.sin(x*.025)*2.4)*.5+.5;
- const grain=Math.sin(x*.19+y*.07)*Math.cos(y*.13-x*.04);
- const v=Math.max(88,Math.min(218,132+n*54+strata*24+grain*10));
- rockImg.data[i]=Math.min(255,v*1.02);
- rockImg.data[i+1]=Math.min(255,v*.99);
- rockImg.data[i+2]=Math.min(255,v*.91);
- rockImg.data[i+3]=255;
-}
-rockCtx.putImageData(rockImg,0,0);
-const rockTexture=new THREE.CanvasTexture(rockCanvas);
-rockTexture.wrapS=rockTexture.wrapT=THREE.RepeatWrapping;
-rockTexture.repeat.set(2.4,2.4);rockTexture.colorSpace=THREE.SRGBColorSpace;
-
-// Natural-looking mountain ranges: irregular displaced ridge meshes rather than repeated cones.
+// V6 mountain ranges: broad, irregular ridge masses with multiple peaks.
+// No repeating bitmap is applied, avoiding the visible horizontal striping from V5.
 function makeMountainGeometry(radius,height,seed){
- const rings=12,segments=24,vertices=[],indices=[],colors=[],uvs=[];
- const base=new THREE.Color(0x536b70),rock=new THREE.Color(0x89928d),snow=new THREE.Color(0xb9c3c1);
- for(let y=0;y<=rings;y++){
-  const t=y/rings;
-  for(let s=0;s<segments;s++){
-   const ang=s/segments*Math.PI*2;
-   const jag=1+.19*Math.sin(ang*2+seed)+.11*Math.cos(ang*5+seed*2)+.045*Math.sin(ang*9+seed*4);
-   const profile=Math.pow(1-t,.58)*(0.82+0.18*Math.sin(t*Math.PI));
-   const ridgeNoise=1+.08*Math.sin(t*17+seed)*Math.sin(ang*5+seed);
-   const rr=radius*profile*jag*ridgeNoise;
-   const yy=height*t + (t>.72?Math.sin(ang*4+seed)*height*.025:0);
-   vertices.push(Math.cos(ang)*rr,yy,Math.sin(ang)*rr);uvs.push(s/segments,t);
-   const c=base.clone().lerp(rock,THREE.MathUtils.clamp(t*.9+.12*Math.sin(ang*4+seed),0,1));
-   if(t>.84)c.lerp(snow,THREE.MathUtils.clamp((t-.84)*5,0,.48));
+ const nx=34,nz=22,vertices=[],colors=[],indices=[];
+ const rockLow=new THREE.Color(0x77776d),rockMid=new THREE.Color(0x9a9789),rockHigh=new THREE.Color(0xb9b3a3);
+ for(let iz=0;iz<=nz;iz++){
+  const v=iz/nz, z=(v-.5)*radius*1.65;
+  for(let ix=0;ix<=nx;ix++){
+   const u=ix/nx, x=(u-.5)*radius*2.5;
+   const edge=Math.pow(Math.max(0,1-Math.pow(Math.abs(u-.5)*2,2)),.55);
+   const ridgeZ=(Math.sin(u*8.2+seed)*.13+Math.sin(u*19+seed*2)*.045)*radius;
+   const across=(z-ridgeZ)/(radius*.42);
+   const shoulder=Math.exp(-across*across*1.55);
+   const secondary=.18*Math.exp(-Math.pow((z-ridgeZ-radius*.33)/(radius*.22),2));
+   const peaks=.72+.20*Math.sin(u*17+seed*1.7)+.12*Math.sin(u*39+seed*3.1)+.06*Math.cos(u*67+seed);
+   const rough=1+.035*Math.sin(ix*2.17+iz*1.73+seed*8)+.018*Math.cos(ix*4.3-iz*3.1);
+   const y=Math.max(0,height*edge*(shoulder+secondary)*peaks*rough);
+   vertices.push(x,y,z);
+   const elevation=THREE.MathUtils.clamp(y/(height*.92),0,1);
+   const c=rockLow.clone().lerp(rockMid,THREE.MathUtils.smoothstep(elevation,.08,.58));
+   c.lerp(rockHigh,THREE.MathUtils.smoothstep(elevation,.66,.98)*.38);
+   const faceShade=.94+.06*Math.sin(ix*.63+iz*.39+seed);
+   c.multiplyScalar(faceShade);
    colors.push(c.r,c.g,c.b);
   }
  }
- for(let y=0;y<rings;y++)for(let s=0;s<segments;s++){
-  const n=y*segments+s,nn=y*segments+(s+1)%segments;
-  indices.push(n,nn,n+segments,nn,nn+segments,n+segments);
+ for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){
+  const a=iz*(nx+1)+ix,b=a+1,c=a+(nx+1),d=c+1;
+  indices.push(a,c,b,b,c,d);
  }
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  g.setIndex(indices);g.computeVertexNormals();return g;
 }
 for(let r=0;r<4;r++){
- const ridge=new THREE.Group(),count=29;
+ const ridge=new THREE.Group(),count=24;
  for(let i=0;i<count;i++){
   const seed=Math.sin((i+1)*91.7+(r+1)*17.3);
-  const height=330+Math.abs(seed)*560+(r===0?70:0);
-  const radius=300+r*95+Math.abs(Math.cos(i*7.3+r))*180;
+  const height=300+Math.abs(seed)*510+(r===0?60:0);
+  const radius=390+r*65+Math.abs(Math.cos(i*7.3+r))*155;
   const geom=makeMountainGeometry(radius,height,seed*9);
-  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color:0xd6d0c4,map:rockTexture,roughness:.94,metalness:0,flatShading:false}));
-  mountain.position.set((i-(count-1)/2)*(560+r*120)+Math.sin(i*4+r)*115,-95,-4100-r*1650+Math.cos(i*2.7+r)*260);
-  mountain.rotation.y=seed*.55;
+  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,metalness:0,side:THREE.DoubleSide}));
+  mountain.position.set((i-(count-1)/2)*(650+r*105)+Math.sin(i*4+r)*95,-95,-3900-r*1700+Math.cos(i*2.7+r)*310);
+  mountain.rotation.y=seed*.24;
   mountain.castShadow=true;mountain.receiveShadow=true;ridge.add(mountain);
  }
  scene.add(ridge);
@@ -150,9 +139,9 @@ for(let r=0;r<4;r++){
 
 // A distant tree belt adds scale and depth without expensive individual draw calls.
 const treeTrunkGeo=new THREE.CylinderGeometry(3,5,34,5);
-const treeTopGeo=new THREE.SphereGeometry(1,8,7);
+const treeTopGeo=new THREE.IcosahedronGeometry(1,1);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x554b39,roughness:1});
-const leafMat=new THREE.MeshStandardMaterial({color:0x66845a,roughness:1});
+const leafMat=new THREE.MeshStandardMaterial({color:0x587b4e,roughness:1,flatShading:true});
 const treeCount=520;
 const trunks=new THREE.InstancedMesh(treeTrunkGeo,trunkMat,treeCount);
 const crowns=new THREE.InstancedMesh(treeTopGeo,leafMat,treeCount);
@@ -163,7 +152,7 @@ for(let i=0;i<treeCount;i++){
  const y=terrainHeight(x,z)-92;
  const scale=.55+((Math.sin(i*11.9)*.5+.5)*.9);
  dummy.position.set(x,y+17*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=i*1.7;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
- dummy.position.set(x,y+62*scale,z);dummy.scale.set(34*scale,48*scale,31*scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+ dummy.position.set(x,y+62*scale,z);dummy.scale.set(31*scale,46*scale,29*scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
 }
 trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
 scene.add(trunks,crowns);
@@ -235,19 +224,19 @@ const spine=new THREE.Mesh(new THREE.BoxGeometry(7,3,42),edgeMat);spine.position
 jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(jet);
 
 // Layered cloud banks made from soft overlapping ellipsoids.
-const cloudMat=new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:1,transparent:true,opacity:.94});
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f6f8,roughness:1,transparent:true,opacity:.9,flatShading:true});
 for(let c=0;c<30;c++){
  const cloud=new THREE.Group();
  const cx=(Math.sin(c*19.17)*.5+.5)*15000-7500;
  const cy=1450+(Math.sin(c*7.31)*.5+.5)*2200;
  const cz=-2200-(c%7)*1450;
- const puffCount=6+(c%4);
+ const puffCount=4+(c%3);
  for(let puff=0;puff<puffCount;puff++){
   const seed=Math.sin((c+3)*(puff+5));
-  const radius=100+Math.abs(seed)*125;
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),cloudMat);
+  const radius=82+Math.abs(seed)*92;
+  const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),cloudMat);
   mesh.position.set((puff-(puffCount-1)/2)*radius*.8,Math.sin(puff*2+c)*28,Math.cos(puff*3+c)*55);
-  mesh.scale.set(radius*1.25,radius*.55,radius*.82);
+  mesh.scale.set(radius*1.45,radius*.48,radius*.88);
   cloud.add(mesh);
  }
  cloud.position.set(cx,cy,cz);scene.add(cloud);
