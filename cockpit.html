@@ -95,15 +95,36 @@ scene.add(terrain);
 
 // Photo-backed distant alpine mountain panorama using the supplied landscape reference.
 // The close terrain remains fully 3D; this image provides realistic far-distance scenery.
-const alpineTexture=new THREE.TextureLoader().load('./assets/alpine-panorama.jpg');
-alpineTexture.colorSpace=THREE.SRGBColorSpace;
+// Load the alpine panorama from the site root. Keep it hidden until the
+// browser confirms the image loaded, so a missing file can never create a black panel.
 const alpineBackdrop=new THREE.Mesh(
- new THREE.PlaneGeometry(26000,18500),
- new THREE.MeshBasicMaterial({map:alpineTexture,depthWrite:false,fog:false})
+ new THREE.PlaneGeometry(30000,19000),
+ new THREE.MeshBasicMaterial({color:0x9bc9e2,depthWrite:false,fog:false,side:THREE.DoubleSide})
 );
 alpineBackdrop.position.set(0,4100,-13200);
 alpineBackdrop.renderOrder=-5;
+alpineBackdrop.visible=false;
 scene.add(alpineBackdrop);
+const alpineLoader=new THREE.TextureLoader();
+alpineLoader.setCrossOrigin('anonymous');
+alpineLoader.load(
+ '/assets/alpine-panorama.jpg',
+ texture=>{
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  texture.needsUpdate=true;
+  alpineBackdrop.material.map=texture;
+  alpineBackdrop.material.color.set(0xffffff);
+  alpineBackdrop.material.needsUpdate=true;
+  alpineBackdrop.visible=true;
+  console.info('SkyContract alpine panorama loaded.');
+ },
+ undefined,
+ error=>{
+  alpineBackdrop.visible=false;
+  console.error('SkyContract alpine panorama failed to load. Check that /assets/alpine-panorama.jpg exists in the Vercel deployment.',error);
+ }
+);
 
 // A distant tree belt adds scale and depth without expensive individual draw calls.
 const treeTrunkGeo=new THREE.CylinderGeometry(3,5,34,5);
