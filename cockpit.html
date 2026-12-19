@@ -9,13 +9,23 @@
 <body><div id="hud">
 <div id="top" class="panel"><strong id="mission-title">MISSION</strong><span id="seed-tag">SEED: --</span><span>FLIGHT AREA: LOCAL</span><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
 <div id="telemetry" class="panel"><div>JET: <strong>TEJAS Mk1A · #1001</strong></div><div>SPD: <strong id="speed">180 KTS</strong></div><div>ALT: <strong id="altitude">1,200 M</strong></div><div>THROTTLE: <strong id="throttle-value">65%</strong></div><div>FUEL: <strong id="fuel">100%</strong></div><div>HEADING: <strong id="heading">000°</strong></div></div>
-<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>Hold touch controls below on mobile</div><div id="center"></div><div id="status">MISSION AREA INITIALIZED</div><canvas id="radar" width="112" height="112"></canvas>
+<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>Hold touch controls below on mobile</div><div id="center"></div><div id="status">LOADING FLIGHT ENVIRONMENT…</div><div id="render-error" style="display:none;position:fixed;z-index:20;left:50%;top:58%;transform:translateX(-50%);max-width:90%;padding:12px 16px;background:#3b1010;color:#fee2e2;border:1px solid #f87171;border-radius:8px;font:12px Consolas,monospace;text-align:center"></div><canvas id="radar" width="112" height="112"></canvas>
 <div id="bottom">
 <label for="throttle">THR</label><input id="throttle" type="range" min="20" max="100" value="65">
 <button data-hold="left">◀ LEFT</button><button data-hold="up">▲ CLIMB</button><button data-hold="down">▼ DESCEND</button><button data-hold="right">RIGHT ▶</button>
 <button id="pause">PAUSE</button></div></div>
 <script type="module">
-const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+try {
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (firstError) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+  } catch (secondError) {
+    throw new Error('Three.js could not load from either CDN. Check internet access, DNS, firewall or browser extensions. ' + (secondError?.message || firstError?.message || 'Module load failed'));
+  }
+}
 const params=new URLSearchParams(location.search), mission=params.get('mission')||'Canyon Ghost', seed=params.get('seed')||'SEED-LOCAL';
 document.getElementById('mission-title').textContent='OP: '+mission.toUpperCase();document.getElementById('seed-tag').textContent='SEED: '+seed;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bbbd5);scene.fog=new THREE.Fog(0x8bbbd5,4500,14500);
@@ -79,4 +89,35 @@ function animate(now){
  renderer.render(scene,camera);
 };}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+} catch (err) {
+  console.error('SkyContract flight environment failed:', err);
+  const status=document.getElementById('status');
+  const box=document.getElementById('render-error');
+  status.textContent='3D ENGINE FAILED — SHOWING FLIGHT DIAGNOSTICS';
+  box.style.display='block';
+  box.textContent='3D scene could not start: '+(err && err.message ? err.message : String(err))+' | Open DevTools Console (F12) for details.';
+  // Lightweight visual fallback so the mission area is never an empty screen.
+  const canvas=document.createElement('canvas');
+  canvas.className='webgl';canvas.style.zIndex='0';document.body.insertBefore(canvas,document.getElementById('hud'));
+  const ctx=canvas.getContext('2d');
+  let heading=0,alt=1200,speed=180,paused=false;
+  const held=new Set();
+  addEventListener('keydown',e=>held.add(e.key.toLowerCase()));
+  addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+  const fit=()=>{canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;};
+  fit();addEventListener('resize',fit);
+  document.getElementById('pause').addEventListener('click',()=>paused=!paused);
+  function draw(){
+    requestAnimationFrame(draw);if(!ctx)return;
+    if(!paused){if(held.has('a')||held.has('arrowleft'))heading=(heading+1)%360;if(held.has('d')||held.has('arrowright'))heading=(heading+359)%360;if(held.has('w')||held.has('arrowup'))alt=Math.min(6500,alt+8);if(held.has('s')||held.has('arrowdown'))alt=Math.max(120,alt-8);}
+    const w=canvas.width,h=canvas.height;
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#12304c');sky.addColorStop(.58,'#6c9fb5');sky.addColorStop(1,'#d3b98c');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#526b58';ctx.beginPath();ctx.moveTo(0,h*.7);
+    for(let x=0;x<=w;x+=Math.max(4,w/80)){const y=h*(.58+.07*Math.sin(x/w*13+heading*.02)+.035*Math.sin(x/w*31));ctx.lineTo(x,y);}
+    ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+    ctx.strokeStyle='rgba(220,245,255,.65)';ctx.lineWidth=2*devicePixelRatio;ctx.beginPath();ctx.arc(w/2,h/2,28*devicePixelRatio,0,Math.PI*2);ctx.moveTo(w/2-40*devicePixelRatio,h/2);ctx.lineTo(w/2-15*devicePixelRatio,h/2);ctx.moveTo(w/2+15*devicePixelRatio,h/2);ctx.lineTo(w/2+40*devicePixelRatio,h/2);ctx.stroke();
+    ctx.fillStyle='#d8e5ec';ctx.beginPath();ctx.moveTo(w/2,h*.76);ctx.lineTo(w/2-42*devicePixelRatio,h*.88);ctx.lineTo(w/2-8*devicePixelRatio,h*.85);ctx.lineTo(w/2,h*.9);ctx.lineTo(w/2+8*devicePixelRatio,h*.85);ctx.lineTo(w/2+42*devicePixelRatio,h*.88);ctx.closePath();ctx.fill();
+    document.getElementById('altitude').textContent=Math.round(alt)+' M';document.getElementById('heading').textContent=String(heading).padStart(3,'0')+'°';
+  }draw();
+}
 </script></body></html>
