@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyContract: Multiplayer Air War</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background-color: #020617; color: #f1f5f9; }
+    .hidden { display: none !important; }
+    .banner { background: #f59e0b; color: #020617; font-size: 12px; font-weight: 800; text-align: center; padding: 6px; letter-spacing: 1px; }
+    header { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 20px; color: #22d3ee; letter-spacing: 1px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+    .hud-group { display: flex; align-items: center; gap: 14px; }
+    .wallet-box { background: #1e293b; border: 1px solid #06b6d4; padding: 8px 14px; border-radius: 8px; text-align: right; }
+    .wallet-box small { display: block; font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+    .wallet-box strong { font-size: 16px; color: #67e8f9; }
+    button { cursor: pointer; border: none; border-radius: 8px; font-weight: 700; padding: 10px 16px; font-size: 13px; transition: 0.2s; }
+    .btn-cyan { background: #06b6d4; color: #020617; }
+    .btn-cyan:hover { background: #22d3ee; }
+    .btn-dark { background: #1e293b; color: #e2e8f0; }
+    .btn-dark:hover { background: #334155; }
+    .btn-red { background: #e11d48; color: #fff; }
+    .btn-red:hover { background: #f43f5e; }
+    .btn-green { background: #10b981; color: #020617; }
+    .auth-card { max-width: 400px; margin: 60px auto; background: #0f172a; border: 1px solid #1e293b; padding: 28px; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+    .auth-card h2 { margin-top: 0; text-align: center; }
+    input, select, textarea { width: 100%; background: #020617; border: 1px solid #334155; color: #f8fafc; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+    input:focus { outline: none; border-color: #22d3ee; }
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
+    .card.destroyed { background: #2a0a12; border-color: #9f1239; opacity: 0.8; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; background: #1e293b; color: #22d3ee; }
+    .badge.red { background: #e11d48; color: #fff; }
+    .badge.green { background: #064e3b; color: #6ee7b7; }
+    pre { background: #020617; padding: 10px; border-radius: 6px; font-size: 11px; color: #cbd5e1; overflow-x: auto; }
+    .rule-row { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="banner">⚠️ TESTING SANDBOX SERVER — FREE LAUNCH EVENT (WALLET DEDUCTIONS OFF) ⚠️</div>
+
+  <header>
+    <div class="brand">
+      <h1>✈️ SKYCONTRACT</h1>
+      <p>Tactical Air War &amp; Loyal Wingman Command</p>
+    </div>
+
+    <div id="user-hud" class="hud-group hidden">
+      <div style="text-align:right">
+        <div id="hud-callsign" style="font-weight:700;font-size:14px;">PILOT</div>
+        <div id="hud-license" style="font-size:12px;color:#34d399;font-weight:600;">LICENSE: NONE</div>
+      </div>
+      <div class="wallet-box">
+        <small>Wallet Balance</small>
+        <strong id="hud-wallet">0 CR</strong>
+      </div>
+      <button id="nav-admin-btn" class="btn-red hidden" onclick="switchTab('admin')">/ADMIN CONTROL</button>
+      <button class="btn-dark" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main id="auth-screen" class="auth-card">
+    <h2>Pilot Authentication</h2>
+    <p style="font-size:12px;color:#94a3b8;text-align:center;margin-bottom:20px;">Sign in to access your Serialized Hangar, War Room &amp; Ghatak UCAVs</p>
+    <input id="email" type="email" placeholder="Pilot Email (e.g. nagi_kumma@yahoo.com)" />
+    <input id="password" type="password" placeholder="Password" />
+    <div style="display:flex;gap:10px;">
+      <button class="btn-cyan" style="flex:1" onclick="window.login()">Sign In</button>
+      <button class="btn-dark" style="flex:1" onclick="signup()">New Signup</button>
+    </div>
+    <p id="auth-msg" style="font-size:12px;text-align:center;color:#fbbf24;margin-top:12px;"></p>
+  </main>
+
+  <section id="app-screen" class="container hidden">
+    <div class="tabs">
+      <button class="btn-cyan" onclick="switchTab('armory')">1. Armory &amp; Jets (1000–5999)</button>
+      <button class="btn-dark" onclick="switchTab('hangar')">2. My Serialized Hangar</button>
+      <button class="btn-dark" onclick="switchTab('warroom')">3. Critical Operations &amp; War</button>
+      <button id="tab-admin" class="btn-red hidden" onclick="switchTab('admin')">⚙️ Admin Control Tower</button>
+    </div>
+
+    <div id="view-armory" class="tab-view">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h2 style="margin:0">Authorized Real-World Arsenal</h2>
+        <span id="free-mode-badge" class="badge green">LOADING RULES...</span>
+      </div>
+      <div id="catalog-grid" class="grid"></div>
+    </div>
+
+    <div id="view-hangar" class="tab-view hidden">
+      <h2 style="margin-bottom:4px">My Serialized Hangar &amp; Ordnance</h2>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:16px;">Once an aircraft or DRDO Ghatak UCAV is destroyed in combat, its serial unit locks permanently as UNAVAILABLE.</p>
+      <div id="hangar-grid" class="grid"></div>
+    </div>
+
+    <div id="view-warroom" class="tab-view hidden">
+      <div class="card" style="margin-bottom:20px;border-color:#06b6d4;flex-direction:row;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <span class="badge">NEW PILOT LAUNCH PERK</span>
+          <h3 style="margin:6px 0 4px">Complimentary Preconfigured Starter Mission</h3>
+          <p style="margin:0;font-size:12px;color:#94a3b8;">Includes pre-fueled HAL Tejas Mk1A (#1001) + Astra Missiles at 0 CR cost.</p>
+        </div>
+        <div id="starter-mission-slot"></div>
+      </div>
+      <h2>Preconfigured Critical Operations (Always-Different Seed Engine)</h2>
+      <div id="ops-grid" class="grid"></div>
+    </div>
+
+    <div id="view-admin" class="tab-view hidden">
+      <div class="card" style="margin-bottom:24px;border-color:#e11d48;">
+        <h2 style="margin-top:0;color:#fb7185;">Live Game Rules &amp; Launch Toggles</h2>
+        <div id="admin-rules-list" class="grid"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;color:#22d3ee;">+ Add New Real-World Jet / Missile / Drone</h2>
+        <div class="grid">
+          <input id="new-code" type="text" maxlength="4" placeholder="4-Digit Code (e.g. 1035)" />
+          <input id="new-name" type="text" placeholder="Name (e.g. Dassault Rafale F4)" />
+          <select id="new-cat">
+            <option value="fighter_jet">Fighter Jet (1000-1999)</option>
+            <option value="missile">Missile (2000-2999)</option>
+            <option value="swarm_pod">Swarm Pod (2500s)</option>
+            <option value="ew_jammer">EW Jammer (3000-3999)</option>
+            <option value="loyal_wingman">Loyal Wingman UCAV (4000-4999)</option>
+            <option value="base_dew_laser">Base DEW Laser (5000-5999)</option>
+          </select>
+          <select id="new-lic">
+            <option value="CADET">CADET License</option>
+            <option value="WINGMAN">WINGMAN License</option>
+            <option value="COMMANDER">COMMANDER License</option>
+          </select>
+          <input id="new-cost" type="number" placeholder="Cost in Credits (e.g. 2500)" />
+          <input id="new-source" type="text" placeholder="Web Source (e.g. Dassault Specs)" />
+        </div>
+        <textarea id="new-specs" rows="2">{"max_speed_mach": 1.8, "internal_fuel_kg": 4700, "rcs_m2": 0.1}</textarea>
+        <button class="btn-cyan" onclick="adminAddItem()">Publish Item to Live Arsenal</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Keep the inline Sign In button safe while the ES module is loading.
+    // app.js replaces this fallback with the real Supabase login function.
+    window.login = window.login || function () {
+      const message = document.getElementById('auth-msg');
+      if (message) message.textContent = 'Login system is still loading. Please refresh the page and try again.';
+    };
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

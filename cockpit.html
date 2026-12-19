@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>SkyContract 3D Cockpit — Tactical Air War</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; font-family: 'Consolas', 'Courier New', monospace; }
+    body { margin: 0; overflow: hidden; background: #020617; color: #22c55e; touch-action: none; }
+    #hud { position: fixed; inset: 0; pointer-events: none; }
+    .hud-box { position: absolute; background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(34, 197, 94, 0.55); padding: 7px 11px; border-radius: 6px; font-size: 11px; }
+    #top-bar { top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+    #telemetry { top: 54px; left: 12px; width: 205px; }
+    #weapons-panel { top: 54px; right: 12px; width: 235px; text-align: right; }
+    #radar { top: 195px; left: 12px; width: 110px; height: 110px; border-radius: 50%; border: 2px solid #22c55e; background: rgba(2, 20, 10, 0.85); position: absolute; }
+    #reticle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60px; height: 60px; border: 2px solid rgba(34, 197, 94, 0.85); border-radius: 50%; }
+    #reticle::after { content: '+'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 18px; }
+    #alert-banner { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 800; padding: 6px 14px; border-radius: 6px; display: none; text-align: center; z-index: 20; }
+    .alert-red { background: rgba(225, 29, 72, 0.92); color: #fff; border: 2px solid #fda4af; animation: blink 0.4s infinite alternate; }
+    .alert-amber { background: rgba(245, 158, 11, 0.92); color: #020617; border: 2px solid #fde68a; }
+    .alert-cyan { background: rgba(6, 182, 212, 0.92); color: #020617; border: 2px solid #a5f3fc; }
+    @keyframes blink { from { opacity: 1; } to { opacity: 0.45; } }
+    #eject-btn { position: absolute; bottom: 135px; left: 50%; transform: translateX(-50%); background: #eab308; color: #020617; border: 3px solid #ef4444; font-weight: 900; font-size: 15px; padding: 12px 22px; border-radius: 10px; pointer-events: auto; cursor: pointer; display: none; animation: blink 0.3s infinite alternate; z-index: 30; }
+    #controls-bar { position: absolute; bottom: 14px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 340px; justify-content: flex-end; pointer-events: auto; }
+    button { background: rgba(15, 23, 42, 0.92); color: #22c55e; border: 1px solid #22c55e; padding: 8px 10px; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; }
+    button:active, button:hover { background: #22c55e; color: #020617; }
+    .btn-bhairav { border-color: #f97316; color: #fb923c; }
+    .btn-bhairav:active, .btn-bhairav:hover { background: #f97316; color: #020617; }
+    .btn-danger { border-color: #f43f5e; color: #fb7185; }
+    #fuel-divert { position: absolute; top: 155px; left: 50%; transform: translateX(-50%); color: #fbbf24; font-size: 11px; font-weight: 700; display: none; background: rgba(2,6,23,0.85); padding: 4px 10px; border-radius: 4px; text-align: center; }
+
+    /* MOBILE TOUCH CONTROLS (LEFT THUMBSTICK + THROTTLE SLIDER) */
+    #touch-throttle-wrap { position: absolute; bottom: 20px; left: 14px; height: 130px; width: 34px; background: rgba(15, 23, 42, 0.85); border: 1px solid #22c55e; border-radius: 8px; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 0; }
+    #touch-throttle { writing-mode: bt-lr; -webkit-appearance: slider-vertical; width: 26px; height: 105px; accent-color: #22c55e; }
+    #stick-zone { position: absolute; bottom: 20px; left: 60px; width: 120px; height: 120px; border-radius: 50%; border: 2px dashed rgba(34, 197, 94, 0.55); background: rgba(2, 6, 23, 0.45); pointer-events: auto; touch-action: none; }
+    #stick-knob { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(34, 197, 94, 0.75); border: 2px solid #bbf7d0; pointer-events: none; }
+
+    #debrief-modal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92); display: none; align-items: center; justify-content: center; pointer-events: auto; z-index: 50; }
+    .modal-card { background: #0f172a; border: 2px solid #22d3ee; color: #f8fafc; padding: 24px; border-radius: 12px; max-width: 440px; width: 90%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div id="top-bar" class="hud-box">
+      <span id="mission-title" style="color:#38bdf8;font-weight:800;">OP: CANYON GHOST</span>
+      <span id="seed-tag" style="color:#fbbf24;">SEED: INIT</span>
+      <span id="net-tag" style="color:#94a3b8;">NET: CONNECTING...</span>
+      <button class="btn-danger" onclick="declareOut()">[O] DECLARE OUT</button>
+      <button onclick="window.location.href='index.html'">HANGAR</button>
+    </div>
+
+    <div id="telemetry" class="hud-box">
+      <div><strong>JET:</strong> <span id="hud-jet">TEJAS Mk1A (#1001)</span></div>
+      <div><strong>SPD:</strong> <span id="hud-spd">480 KTS (M 0.82)</span></div>
+      <div><strong>ALT:</strong> <span id="hud-alt">420 M</span></div>
+      <div><strong>THR:</strong> <span id="hud-thr">80%</span></div>
+      <div><strong>FUEL:</strong> <span id="hud-fuel">100% (2,458 KG)</span></div>
+      <div style="margin-top:4px;color:#38bdf8;"><strong>GHATAK (#4099):</strong> <span id="hud-ghatak">ESCORTING</span></div>
+    </div>
+
+    <div id="weapons-panel" class="hud-box">
+      <div><strong>IFF:</strong> <span id="hud-target">SCANNING [R]</span></div>
+      <div><strong>ASTRA (#2101):</strong> <span id="hud-msl">4 READY</span></div>
+      <div><strong>CANNON:</strong> <span id="hud-gun">300 RDS</span></div>
+      <div><strong>FLARE/CHAFF:</strong> <span id="hud-cm">24</span></div>
+      <div><strong>SWARM:</strong> <span id="hud-swarm" style="color:#f43f5e;">60 DRONES + J-20</span></div>
+    </div>
+
+    <canvas id="radar" width="110" height="110"></canvas>
+    <div id="reticle"></div>
+    <div id="alert-banner"></div>
+    <div id="fuel-divert"></div>
+    <button id="eject-btn" onclick="triggerEject()">⚠️ PULL TO EJECT [E] ⚠️</button>
+
+    <!-- MOBILE TOUCH THROTTLE & STICK -->
+    <div id="touch-throttle-wrap">
+      <span style="font-size:9px;color:#f97316;font-weight:800;">AB</span>
+      <input id="touch-throttle" type="range" min="20" max="110" value="80" />
+      <span style="font-size:9px;">THR</span>
+    </div>
+    <div id="stick-zone"><div id="stick-knob"></div></div>
+
+    <div id="controls-bar">
+      <button onclick="cycleTarget()">[R] IFF LOCK</button>
+      <button onclick="fireMissile()">[F] MISSILE</button>
+      <button onclick="fireCannon()">[SPACE] GUN</button>
+      <button onclick="deployCountermeasures()">[C] FLARE</button>
+      <button class="btn-bhairav" onclick="triggerCodeBhairav()">[B] CODE BHAIRAV</button>
+      <button onclick="link16Handoff()">[Y] HANDOFF</button>
+      <button onclick="refuelNearBase()">[G] REFUEL</button>
+      <button class="btn-bhairav" onclick="sendInterceptWarning()">[H] WARN</button>
+    </div>
+  </div>
+
+  <div id="debrief-modal">
+    <div class="modal-card">
+      <h2 id="debrief-title" style="margin-top:0;color:#22d3ee;">SORTIE COMPLETE</h2>
+      <p id="debrief-msg" style="font-size:13px;line-height:1.6;color:#cbd5e1;"></p>
+      <button style="background:#06b6d4;color:#020617;padding:12px 24px;font-size:13px;margin-top:12px;" onclick="window.location.href='index.html'">
+        RETURN TO SERIALIZED HANGAR
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    // PASTE YOUR EXACT RENDER HOSTNAME HERE (without https://)
+    const RENDER_HOST = 'https://skycontract-server.onrender.com';
+
+    const THREE_URL = ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.160.0', 'build', 'three.module.js'].join('/');
+    const SUPABASE_LIB = ['https:/', 'cdn.jsdelivr.net', 'npm', '@supabase', 'supabase-js@2', '+esm'].join('/');
+    const THREE = await import(THREE_URL);
+    const { createClient } = await import(SUPABASE_LIB);
+
+    const SUPABASE_URL = ['https:/', 'twulqmeovfqhnzcrouvs.supabase.co'].join('/');
+    const SUPABASE_KEY = 'sb_publishable_amPB8TB-sa8tjt1aTcf9iQ_5JGrWxob';
+    const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const params = new URLSearchParams(window.location.search);
+    const missionSeed = params.get('seed') || ('SEED-' + Math.random().toString(36).substring(2, 8).toUpperCase());
+    document.getElementById('seed-tag').innerText = missionSeed;
+
+    let rules = { low_fuel_warning_pct: 25, bingo_fuel_warning_pct: 20, fuel_rate_air_per_kg: 0.20, fuel_rate_base_per_kg: 0.12, spotter_handoff_assist_cr: 250 };
+    try {
+      const { data: ruleRows } = await sb.from('game_config_rules').select('*');
+      (ruleRows || []).forEach(r => (rules[r.rule_key] = r.rule_value));
+    } catch (e) {}
+    const { data: { session } } = await sb.auth.getSession();
+
+    // THREE.JS 3D SCENE & CANYON TERRAIN
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c2442);
+    scene.fog = new THREE.FogExp2(0x0c2442, 0.00038);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.5, 9000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
+    sun.position.set(500, 1200, 400);
+    scene.add(sun, new THREE.AmbientLight(0x475569, 1.2));
+
+    const groundGeo = new THREE.PlaneGeometry(10000, 10000, 80, 80);
+    groundGeo.rotateX(-Math.PI / 2);
