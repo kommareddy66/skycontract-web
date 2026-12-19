@@ -87,9 +87,23 @@ const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:grou
 const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;terrain.receiveShadow=true;scene.add(terrain);
 
+// Procedural rock albedo/roughness texture: generated locally, no external asset dependency.
+const rockCanvas=document.createElement('canvas');rockCanvas.width=512;rockCanvas.height=512;
+const rockCtx=rockCanvas.getContext('2d'),rockImg=rockCtx.createImageData(512,512);
+for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+ const i=(y*512+x)*4;
+ const n=Math.random(),vein=Math.sin(x*.09+Math.sin(y*.035)*2)*Math.cos(y*.11);
+ const v=Math.max(35,Math.min(190,92+n*52+vein*18));
+ rockImg.data[i]=v*.78;rockImg.data[i+1]=v*.86;rockImg.data[i+2]=v*.88;rockImg.data[i+3]=255;
+}
+rockCtx.putImageData(rockImg,0,0);
+const rockTexture=new THREE.CanvasTexture(rockCanvas);
+rockTexture.wrapS=rockTexture.wrapT=THREE.RepeatWrapping;
+rockTexture.repeat.set(2,2);rockTexture.colorSpace=THREE.SRGBColorSpace;
+
 // Natural-looking mountain ranges: irregular displaced ridge meshes rather than repeated cones.
 function makeMountainGeometry(radius,height,seed){
- const rings=9,segments=18,vertices=[],indices=[],colors=[];
+ const rings=12,segments=24,vertices=[],indices=[],colors=[],uvs=[];
  const base=new THREE.Color(0x536b70),rock=new THREE.Color(0x89928d),snow=new THREE.Color(0xb9c3c1);
  for(let y=0;y<=rings;y++){
   const t=y/rings;
@@ -100,7 +114,7 @@ function makeMountainGeometry(radius,height,seed){
    const ridgeNoise=1+.08*Math.sin(t*17+seed)*Math.sin(ang*5+seed);
    const rr=radius*profile*jag*ridgeNoise;
    const yy=height*t + (t>.72?Math.sin(ang*4+seed)*height*.025:0);
-   vertices.push(Math.cos(ang)*rr,yy,Math.sin(ang)*rr);
+   vertices.push(Math.cos(ang)*rr,yy,Math.sin(ang)*rr);uvs.push(s/segments,t);
    const c=base.clone().lerp(rock,THREE.MathUtils.clamp(t*.9+.12*Math.sin(ang*4+seed),0,1));
    if(t>.84)c.lerp(snow,THREE.MathUtils.clamp((t-.84)*5,0,.48));
    colors.push(c.r,c.g,c.b);
@@ -112,18 +126,18 @@ function makeMountainGeometry(radius,height,seed){
  }
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
  g.setIndex(indices);g.computeVertexNormals();return g;
 }
 for(let r=0;r<4;r++){
  const ridge=new THREE.Group(),count=29;
  for(let i=0;i<count;i++){
   const seed=Math.sin((i+1)*91.7+(r+1)*17.3);
-  const height=420+Math.abs(seed)*720+(r===0?100:0);
-  const radius=360+r*70+Math.abs(Math.cos(i*7.3+r))*130;
+  const height=330+Math.abs(seed)*560+(r===0?70:0);
+  const radius=300+r*95+Math.abs(Math.cos(i*7.3+r))*180;
   const geom=makeMountainGeometry(radius,height,seed*9);
-  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:false}));
-  mountain.position.set((i-(count-1)/2)*(490+r*95),-95,-3700-r*1250);
+  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,map:rockTexture,roughness:.96,flatShading:false}));
+  mountain.position.set((i-(count-1)/2)*(560+r*120)+Math.sin(i*4+r)*115,-95,-4100-r*1650+Math.cos(i*2.7+r)*260);
   mountain.rotation.y=seed*.55;
   mountain.castShadow=true;mountain.receiveShadow=true;ridge.add(mountain);
  }
@@ -195,20 +209,42 @@ for(const side of [-1,1]){
  const light=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,8),new THREE.MeshBasicMaterial({color:side<0?0xef4444:0x22c55e}));
  light.position.set(side*69,0,-25);jet.add(light);
 }
+// Aircraft detail pass: intake lips, undercarriage, panel seams and nose sensor.
+const intakeMat=new THREE.MeshStandardMaterial({color:0x263541,metalness:.45,roughness:.62});
+for(const side of [-1,1]){
+ const intake=new THREE.Mesh(new THREE.CylinderGeometry(5.2,4.1,19,16),intakeMat);
+ intake.rotation.x=Math.PI/2;intake.position.set(side*13,-1,18);jet.add(intake);
+ const intakeLip=new THREE.Mesh(new THREE.TorusGeometry(5.1,.85,8,24),edgeMat);
+ intakeLip.position.set(side*13,-1,9.5);jet.add(intakeLip);
+ const gearStrut=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.1,18,8),darkMat);
+ gearStrut.position.set(side*21,-13,27);jet.add(gearStrut);
+ const wheel=new THREE.Mesh(new THREE.CylinderGeometry(4.1,4.1,2.5,12),darkMat);
+ wheel.rotation.z=Math.PI/2;wheel.position.set(side*21,-22,27);jet.add(wheel);
+ const panelLine=new THREE.Mesh(new THREE.BoxGeometry(.7,.28,29),edgeMat);
+ panelLine.position.set(side*39,.8,-12);jet.add(panelLine);
+ const wingTip=new THREE.Mesh(new THREE.BoxGeometry(3,7,15),airframe);
+ wingTip.position.set(side*70,1,-28);jet.add(wingTip);
+}
+const noseSensor=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshStandardMaterial({color:0x263e50,metalness:.7,roughness:.25}));
+noseSensor.position.set(0,1,-91);jet.add(noseSensor);
+const spine=new THREE.Mesh(new THREE.BoxGeometry(7,3,42),edgeMat);spine.position.set(0,6,5);jet.add(spine);
 jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(jet);
 
-// Richer flight environment: distant ridgelines, scattered cloud banks and a sun disc.
-const cloudMat=new THREE.MeshStandardMaterial({color:0xf1f7fb,roughness:1,transparent:true,opacity:.88});
-for(let c=0;c<22;c++){
+// Layered cloud banks made from soft overlapping ellipsoids.
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:1,transparent:true,opacity:.94});
+for(let c=0;c<30;c++){
  const cloud=new THREE.Group();
- const cx=(Math.sin(c*19.17)*.5+.5)*12000-6000;
- const cy=1900+(Math.sin(c*7.31)*.5+.5)*1500;
- const cz=-1800-(c%6)*1250;
- for(let puff=0;puff<5;puff++){
-  const radius=90+(Math.sin((c+1)*(puff+2))*0.5+0.5)*115;
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,9,7),cloudMat);
-  mesh.position.set((puff-2)*radius*.72,Math.sin(puff*2+c)*35,Math.cos(puff*3+c)*55);
-  mesh.scale.y=.48;cloud.add(mesh);
+ const cx=(Math.sin(c*19.17)*.5+.5)*15000-7500;
+ const cy=1450+(Math.sin(c*7.31)*.5+.5)*2200;
+ const cz=-2200-(c%7)*1450;
+ const puffCount=6+(c%4);
+ for(let puff=0;puff<puffCount;puff++){
+  const seed=Math.sin((c+3)*(puff+5));
+  const radius=100+Math.abs(seed)*125;
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),cloudMat);
+  mesh.position.set((puff-(puffCount-1)/2)*radius*.8,Math.sin(puff*2+c)*28,Math.cos(puff*3+c)*55);
+  mesh.scale.set(radius*1.25,radius*.55,radius*.82);
+  cloud.add(mesh);
  }
  cloud.position.set(cx,cy,cz);scene.add(cloud);
 }
@@ -257,8 +293,8 @@ function animate(now){
   jet.position.y=alt-300;
   jet.position.x+=Math.sin(heading*Math.PI/180)*speed*.55*dt;
   jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
-  const offset=new THREE.Vector3(0,155,390).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
-  camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+5,jet.position.z-145);
+  const offset=new THREE.Vector3(0,145,350).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
+  camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+5,jet.position.z-125);
   document.getElementById('speed').textContent=Math.round(speed)+' KTS';
   document.getElementById('altitude').textContent=Math.round(alt)+' M';
   document.getElementById('fuel').textContent=Math.round(fuel)+'%';
@@ -266,6 +302,7 @@ function animate(now){
   if(fuel<20)document.getElementById('status').textContent='LOW FUEL — RETURN TO BASE';
  }
  renderer.render(scene,camera);
+ if(firstFrame){document.getElementById('status').textContent='MISSION AREA ACTIVE';firstFrame=false;}
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
