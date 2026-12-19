@@ -139,6 +139,43 @@ const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;
 terrain.receiveShadow=true;
 scene.add(terrain);
+
+// Himalayan transition ridge: real 3D peaks bridge the procedural valley and
+// the distant photographic panorama, so the image no longer looks like a strip.
+if(areaId==='himalaya'){
+ const ridgeRock=new THREE.MeshStandardMaterial({color:0x667b83,roughness:1,flatShading:true});
+ const ridgeShadow=new THREE.MeshStandardMaterial({color:0x405963,roughness:1,flatShading:true});
+ const ridgeSnow=new THREE.MeshStandardMaterial({color:0xdce8e9,roughness:1,flatShading:true});
+ const ridgeBack=new THREE.MeshStandardMaterial({color:0x8a9da2,roughness:1,flatShading:true});
+ const peaks=[
+  [-7600,-7200,1900,1050],[-6500,-6500,2400,1250],[-5300,-7600,1750,900],
+  [-4200,-6700,2850,1350],[-3000,-7900,2100,1050],[-1700,-6800,2500,1150],
+  [-300,-7600,3100,1450],[1100,-6600,2300,1100],[2450,-7900,2850,1300],
+  [3800,-6800,2150,1050],[5100,-7700,2650,1250],[6500,-6700,1950,950],
+  [-8200,-8500,1500,850],[-6000,-8800,1850,950],[-3800,-8600,1700,850],
+  [-1500,-9000,2100,1000],[900,-8600,1800,900],[3300,-8900,2200,1050],
+  [5600,-8500,1750,900],[7800,-9000,1450,800]
+ ];
+ for(let i=0;i<peaks.length;i++){
+  const [x,z,h,r]=peaks[i];
+  const base=terrainHeight(x,z)-90;
+  const geo=new THREE.ConeGeometry(r,h,7,2);
+  const mountain=new THREE.Mesh(geo,i%3===0?ridgeShadow:ridgeRock);
+  mountain.position.set(x,base+h/2,z);
+  mountain.rotation.y=(i%5)*.31;
+  mountain.castShadow=true;mountain.receiveShadow=true;scene.add(mountain);
+  const capH=h*.34,capR=r*.48;
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(capR,capH,7,1),ridgeSnow);
+  cap.position.set(x,base+h*.82,z);
+  cap.rotation.y=mountain.rotation.y;cap.castShadow=true;scene.add(cap);
+  // A second, smaller flank adds a broken natural ridgeline silhouette.
+  if(i%2===0){
+   const flank=new THREE.Mesh(new THREE.ConeGeometry(r*.55,h*.62,6,1),ridgeBack);
+   flank.position.set(x+r*.68,base+h*.31,z+170);
+   flank.rotation.y=.42;flank.castShadow=true;scene.add(flank);
+  }
+ }
+}
 if(areaId==='coastal'){
  const sea=new THREE.Mesh(
   new THREE.PlaneGeometry(26000,26000),
