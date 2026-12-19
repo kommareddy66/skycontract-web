@@ -33,8 +33,71 @@ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,20000),ren
 scene.add(new THREE.HemisphereLight(0xdff4ff,0x52634b,2));const sun=new THREE.DirectionalLight(0xfff0d0,2.1);sun.position.set(1200,2200,900);scene.add(sun);
 const terrainGeo=new THREE.PlaneGeometry(16000,16000,150,150);terrainGeo.rotateX(-Math.PI/2);const p=terrainGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,90*Math.sin(x*.0011)*Math.cos(z*.0013)+45*Math.sin((x+z)*.0024)+18*Math.cos(z*.006));}terrainGeo.computeVertexNormals();const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x687b62,roughness:1,flatShading:true}));terrain.position.y=-80;scene.add(terrain);
 for(let r=0;r<3;r++){const ridge=new THREE.Group();for(let i=0;i<38;i++){const h=260+Math.abs(Math.sin(i*12.3+r)*520),m=new THREE.Mesh(new THREE.ConeGeometry(220+r*90,h,5),new THREE.MeshStandardMaterial({color:r===0?0x718b91:0x617a83,flatShading:true}));m.position.set((i-19)*390,h/2-50,-4200-r*900);ridge.add(m);}scene.add(ridge);}
-const jet=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x9caeb8,metalness:.55,roughness:.4}),wingMat=new THREE.MeshStandardMaterial({color:0x7c8d98,metalness:.45,roughness:.5});const body=new THREE.Mesh(new THREE.ConeGeometry(13,105,8),metal);body.rotation.x=-Math.PI/2;jet.add(body);const glass=new THREE.Mesh(new THREE.SphereGeometry(10,12,8),new THREE.MeshStandardMaterial({color:0x164e63,metalness:.6,roughness:.2}));glass.scale.set(.75,.5,1.7);glass.position.set(0,9,10);jet.add(glass);const wing=new THREE.Mesh(new THREE.BoxGeometry(150,3,35),wingMat);wing.position.z=-5;jet.add(wing);const tail=new THREE.Mesh(new THREE.BoxGeometry(52,2,20),wingMat);tail.position.z=-39;jet.add(tail);const fin=new THREE.Mesh(new THREE.BoxGeometry(3,28,28),wingMat);fin.position.set(0,14,-39);jet.add(fin);jet.position.set(0,900,0);scene.add(jet);
-const runway=new THREE.Mesh(new THREE.BoxGeometry(900,3,100),new THREE.MeshStandardMaterial({color:0x303b49}));runway.position.set(700,-58,-1500);scene.add(runway);for(let i=0;i<9;i++){const stripe=new THREE.Mesh(new THREE.BoxGeometry(7,1,28),new THREE.MeshBasicMaterial({color:0xe2e8f0}));stripe.position.set(700,-55,-1900+i*95);scene.add(stripe);}
+// Detailed procedural Tejas-inspired delta-wing aircraft model.
+const jet=new THREE.Group();
+const airframe=new THREE.MeshStandardMaterial({color:0x9aaab4,metalness:.62,roughness:.38});
+const edgeMat=new THREE.MeshStandardMaterial({color:0x536575,metalness:.5,roughness:.48});
+const canopyMat=new THREE.MeshPhysicalMaterial({color:0x0c526b,metalness:.65,roughness:.16,clearcoat:1,clearcoatRoughness:.08});
+const darkMat=new THREE.MeshStandardMaterial({color:0x172536,metalness:.55,roughness:.55});
+
+// Main fuselage: tapered nose points in the direction of travel (-Z).
+const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(2.8,8.2,118,16,1),airframe);
+fuselage.rotation.x=-Math.PI/2;fuselage.position.z=0;jet.add(fuselage);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(2.9,36,16),airframe);
+nose.rotation.x=-Math.PI/2;nose.position.z=-75;jet.add(nose);
+
+// Broad cranked delta wing, shaped as a single clean surface.
+const wingShape=new THREE.Shape();
+wingShape.moveTo(0,62);wingShape.lineTo(76,-24);wingShape.lineTo(66,-39);
+wingShape.lineTo(0,-13);wingShape.lineTo(-66,-39);wingShape.lineTo(-76,-24);wingShape.closePath();
+const delta=new THREE.Mesh(new THREE.ShapeGeometry(wingShape),airframe);
+delta.rotation.x=-Math.PI/2;delta.position.y=-2;jet.add(delta);
+
+// Rear horizontal stabilizer and single vertical fin.
+const tailShape=new THREE.Shape();
+tailShape.moveTo(0,20);tailShape.lineTo(36,-13);tailShape.lineTo(29,-24);
+tailShape.lineTo(0,-14);tailShape.lineTo(-29,-24);tailShape.lineTo(-36,-13);tailShape.closePath();
+const tailplane=new THREE.Mesh(new THREE.ShapeGeometry(tailShape),edgeMat);
+tailplane.rotation.x=-Math.PI/2;tailplane.position.set(0,2,39);jet.add(tailplane);
+const finShape=new THREE.Shape();finShape.moveTo(0,4);finShape.lineTo(0,43);finShape.lineTo(18,15);finShape.lineTo(14,0);finShape.closePath();
+const fin=new THREE.Mesh(new THREE.ShapeGeometry(finShape),edgeMat);fin.position.set(0,0,31);jet.add(fin);
+
+// Canopy, cockpit rim and rear engine exhaust.
+const canopy=new THREE.Mesh(new THREE.SphereGeometry(11,20,12),canopyMat);
+canopy.scale.set(.78,.48,1.55);canopy.position.set(0,8,-22);jet.add(canopy);
+const canopyRim=new THREE.Mesh(new THREE.TorusGeometry(8.2,.8,8,24),edgeMat);
+canopyRim.scale.set(1,.65,1.65);canopyRim.position.set(0,7,-22);jet.add(canopyRim);
+const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(5.5,7.5,13,16),darkMat);
+exhaust.rotation.x=Math.PI/2;exhaust.position.z=61;jet.add(exhaust);
+const exhaustGlow=new THREE.Mesh(new THREE.CircleGeometry(4.5,16),new THREE.MeshBasicMaterial({color:0x38bdf8}));
+exhaustGlow.position.set(0,0,68);jet.add(exhaustGlow);
+
+// Small wing-root details and navigation lights.
+for(const side of [-1,1]){
+ const rootFairing=new THREE.Mesh(new THREE.BoxGeometry(5,2,36),edgeMat);
+ rootFairing.position.set(side*17,-1,-4);jet.add(rootFairing);
+ const light=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,8),new THREE.MeshBasicMaterial({color:side<0?0xef4444:0x22c55e}));
+ light.position.set(side*69,0,-25);jet.add(light);
+}
+jet.scale.setScalar(1.12);jet.position.set(0,900,0);scene.add(jet);
+
+// Richer flight environment: distant ridgelines, scattered cloud banks and a sun disc.
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf1f7fb,roughness:1,transparent:true,opacity:.88});
+for(let c=0;c<22;c++){
+ const cloud=new THREE.Group();
+ const cx=(Math.sin(c*19.17)*.5+.5)*12000-6000;
+ const cy=1900+(Math.sin(c*7.31)*.5+.5)*1500;
+ const cz=-1800-(c%6)*1250;
+ for(let puff=0;puff<5;puff++){
+  const radius=90+(Math.sin((c+1)*(puff+2))*0.5+0.5)*115;
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,9,7),cloudMat);
+  mesh.position.set((puff-2)*radius*.72,Math.sin(puff*2+c)*35,Math.cos(puff*3+c)*55);
+  mesh.scale.y=.48;cloud.add(mesh);
+ }
+ cloud.position.set(cx,cy,cz);scene.add(cloud);
+}
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(170,20,16),new THREE.MeshBasicMaterial({color:0xfff0c2}));
+sunDisc.position.set(-3600,3300,-9000);scene.add(sunDisc);
 let throttle=65,paused=false,fuel=100,speed=180,alt=1200,heading=0,pitch=0,roll=0;
 const keys=new Set(),slider=document.getElementById('throttle');
 slider.addEventListener('input',()=>{throttle=Number(slider.value);document.getElementById('throttle-value').textContent=throttle+'%';});
