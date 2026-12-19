@@ -71,32 +71,68 @@ for(let i=0;i<tp.count;i++){
 }
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0}));
+// Small seamless-looking noise texture adds soil and vegetation variation without external assets.
+const groundCanvas=document.createElement('canvas');groundCanvas.width=512;groundCanvas.height=512;
+const gctx=groundCanvas.getContext('2d'),pixels=gctx.createImageData(512,512);
+for(let i=0;i<pixels.data.length;i+=4){
+ const n=Math.random(),patch=Math.sin((i/4%512)*.035)*Math.cos(Math.floor(i/4/512)*.029);
+ const shade= Math.round(94+n*38+patch*9);
+ pixels.data[i]=Math.round(shade*.78);pixels.data[i+1]=Math.round(shade*1.02);pixels.data[i+2]=Math.round(shade*.68);pixels.data[i+3]=255;
+}
+gctx.putImageData(pixels,0,0);
+const groundTexture=new THREE.CanvasTexture(groundCanvas);
+groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping;
+groundTexture.repeat.set(18,18);groundTexture.colorSpace=THREE.SRGBColorSpace;
+const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTexture,roughness:1,metalness:0});
+const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;terrain.receiveShadow=true;scene.add(terrain);
 
-// Layered, irregular mountain ridges replace the repeated sharp cone wall.
+// Natural-looking mountain ranges: irregular displaced ridge meshes rather than repeated cones.
+function makeMountainGeometry(radius,height,seed){
+ const rings=9,segments=18,vertices=[],indices=[],colors=[];
+ const base=new THREE.Color(0x536b70),rock=new THREE.Color(0x89928d),snow=new THREE.Color(0xb9c3c1);
+ for(let y=0;y<=rings;y++){
+  const t=y/rings;
+  for(let s=0;s<segments;s++){
+   const ang=s/segments*Math.PI*2;
+   const jag=1+.13*Math.sin(ang*3+seed)+.075*Math.cos(ang*7+seed*2);
+   const profile=Math.pow(1-t,.72);
+   const ridgeNoise=1+.08*Math.sin(t*17+seed)*Math.sin(ang*5+seed);
+   const rr=radius*profile*jag*ridgeNoise;
+   const yy=height*t + (t>.72?Math.sin(ang*4+seed)*height*.025:0);
+   vertices.push(Math.cos(ang)*rr,yy,Math.sin(ang)*rr);
+   const c=base.clone().lerp(rock,THREE.MathUtils.clamp(t*.9+.12*Math.sin(ang*4+seed),0,1));
+   if(t>.84)c.lerp(snow,THREE.MathUtils.clamp((t-.84)*5,0,.48));
+   colors.push(c.r,c.g,c.b);
+  }
+ }
+ for(let y=0;y<rings;y++)for(let s=0;s<segments;s++){
+  const n=y*segments+s,nn=y*segments+(s+1)%segments;
+  indices.push(n,nn,n+segments,nn,nn+segments,n+segments);
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ g.setIndex(indices);g.computeVertexNormals();return g;
+}
 for(let r=0;r<4;r++){
- const ridge=new THREE.Group();
- const count=34;
+ const ridge=new THREE.Group(),count=29;
  for(let i=0;i<count;i++){
   const seed=Math.sin((i+1)*91.7+(r+1)*17.3);
-  const height=310+Math.abs(seed)*620+(r===0?90:0);
-  const radius=280+r*65+Math.abs(Math.cos(i*7.3+r))*120;
-  const mountain=new THREE.Mesh(
-   new THREE.ConeGeometry(radius,height,7+(i%3),2),
-   new THREE.MeshStandardMaterial({color:[0x71868a,0x687c80,0x7c8987,0x8b9288][r],roughness:1,flatShading:true})
-  );
-  mountain.scale.set(1.15+Math.abs(Math.sin(i*3+r))*.45,.78+Math.abs(Math.cos(i*5+r))*.5,1.0);
-  mountain.position.set((i-(count-1)/2)*(430+r*80),height*.34-65,-3900-r*1050);
-  mountain.rotation.y=seed*.35;
-  mountain.castShadow=true;ridge.add(mountain);
+  const height=420+Math.abs(seed)*720+(r===0?100:0);
+  const radius=360+r*70+Math.abs(Math.cos(i*7.3+r))*130;
+  const geom=makeMountainGeometry(radius,height,seed*9);
+  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:false}));
+  mountain.position.set((i-(count-1)/2)*(490+r*95),-95,-3700-r*1250);
+  mountain.rotation.y=seed*.55;
+  mountain.castShadow=true;mountain.receiveShadow=true;ridge.add(mountain);
  }
  scene.add(ridge);
 }
 
 // A distant tree belt adds scale and depth without expensive individual draw calls.
 const treeTrunkGeo=new THREE.CylinderGeometry(3,5,34,5);
-const treeTopGeo=new THREE.ConeGeometry(23,82,6);
+const treeTopGeo=new THREE.SphereGeometry(1,8,7);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x554b39,roughness:1});
 const leafMat=new THREE.MeshStandardMaterial({color:0x405b43,roughness:1});
 const treeCount=520;
@@ -109,7 +145,7 @@ for(let i=0;i<treeCount;i++){
  const y=terrainHeight(x,z)-92;
  const scale=.55+((Math.sin(i*11.9)*.5+.5)*.9);
  dummy.position.set(x,y+17*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=i*1.7;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
- dummy.position.set(x,y+64*scale,z);dummy.scale.set(scale,scale,scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+ dummy.position.set(x,y+62*scale,z);dummy.scale.set(30*scale,42*scale,28*scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
 }
 trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
 scene.add(trunks,crowns);
@@ -199,7 +235,7 @@ const rc=document.getElementById('radar').getContext('2d');
 rc.strokeStyle='rgba(56,189,248,.6)';rc.beginPath();rc.arc(56,56,48,0,Math.PI*2);
 rc.moveTo(8,56);rc.lineTo(104,56);rc.moveTo(56,8);rc.lineTo(56,104);rc.stroke();
 rc.fillStyle='#67e8f9';rc.beginPath();rc.arc(56,56,3,0,Math.PI*2);rc.fill();
-let last=performance.now();
+let last=performance.now(),firstFrame=true;
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;
  if(!paused){
@@ -221,7 +257,7 @@ function animate(now){
   jet.position.y=alt-300;
   jet.position.x+=Math.sin(heading*Math.PI/180)*speed*.55*dt;
   jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
-  const offset=new THREE.Vector3(0,135,330).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
+  const offset=new THREE.Vector3(0,155,390).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
   camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+5,jet.position.z-145);
   document.getElementById('speed').textContent=Math.round(speed)+' KTS';
   document.getElementById('altitude').textContent=Math.round(alt)+' M';
