@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SkyContract V21 | Redesigned Tejas and Pilot Cockpit</title>
+<title>SkyContract V22 | Enhanced Tejas and Pilot Cockpit</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}@media(min-width:651px){#bottom button[data-hold]{display:none}}@media(max-width:650px){#bottom{gap:6px}#bottom button[data-hold]{display:inline-block}}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#mouse-hint{display:none}#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
@@ -259,7 +259,7 @@ terrainMaterial.onBeforeCompile=(shader)=>{
  diffuseColor.rgb*=0.91+v16Fine*.15+v16Medium*.10;
  diffuseColor.rgb*=0.95+v16Strata*.10;`);
 };
-terrainMaterial.customProgramCacheKey=()=> 'skycontract-terrain-v17-photo-backdrop';
+terrainMaterial.customProgramCacheKey=()=> 'skycontract-terrain-v22-photo-backdrop';
 const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;
 terrain.receiveShadow=true;
@@ -269,14 +269,14 @@ scene.add(terrain);
 // The image is alpha-faded at its lower edge so procedural foothills blend into it.
 let alpineBackdrop=null;
 if(areaId==='himalaya'){
- const backdropTexture=new THREE.TextureLoader().load('./assets/himalayan-backdrop.png');
+ const backdropTexture=new THREE.TextureLoader().load('./assets/himalayan-backdrop.webp');
  backdropTexture.colorSpace=THREE.SRGBColorSpace;
  backdropTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const backdropMaterial=new THREE.MeshBasicMaterial({
-  map:backdropTexture,transparent:true,opacity:.94,depthWrite:false,
+  map:backdropTexture,transparent:true,opacity:.98,depthWrite:false,
   side:THREE.DoubleSide,toneMapped:false
  });
- const backdropGeometry=new THREE.PlaneGeometry(31000,22180);
+ const backdropGeometry=new THREE.PlaneGeometry(31000,18510);
  alpineBackdrop=new THREE.Mesh(backdropGeometry,backdropMaterial);
  alpineBackdrop.frustumCulled=false;
  alpineBackdrop.renderOrder=1;
@@ -374,7 +374,7 @@ if(areaId==='himalaya'){
  rocks.count=count;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;scene.add(rocks);
 }
 
-// V21 redesigned enhanced Tejas-inspired aircraft.
+// V22 enhanced Tejas-inspired aircraft, preserving the original flight model.
 // The exterior is rebuilt as a continuous tapered fuselage, a properly swept
 // delta wing with thickness, a narrow swept fin, and a smooth tandem canopy.
 const jet=new THREE.Group();
@@ -541,7 +541,7 @@ jet.scale.setScalar(1.12);jet.position.set(0,900,0);
 jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 scene.add(jet);
 
-// V18: a lightweight interactive cockpit interior. It is a separate visual
+// V22: enhanced interactive cockpit interior. It is a separate visual
 // assembly so the existing external aircraft model and flight physics remain intact.
 const cockpitRig=new THREE.Group();
 const cockpitDark=new THREE.MeshStandardMaterial({color:0x101d2a,metalness:.38,roughness:.58});
