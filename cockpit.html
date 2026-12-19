@@ -4,10 +4,17 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SkyContract | Mission Cockpit</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
 <body><div id="hud">
-<div id="top" class="panel"><strong id="mission-title">MISSION</strong><span id="seed-tag">SEED: --</span><span>FLIGHT AREA: LOCAL</span><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
+<div id="top" class="panel"><strong id="mission-title">MISSION</strong><span id="seed-tag">SEED: --</span><label for="area-select" style="font-size:11px">LOCATION</label>
+<select id="area-select" aria-label="Choose flight location" style="pointer-events:auto;background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:6px;padding:7px;font:11px Consolas,monospace;margin:0">
+<option value="himalaya">Himalayan Valley</option>
+<option value="desert">Desert Dunes</option>
+<option value="coastal">Coastal Islands</option>
+<option value="forest">Green Forest</option>
+</select>
+<button id="load-area">LOAD LOCATION</button><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
 <div id="telemetry" class="panel"><div>JET: <strong>TEJAS Mk1A · #1001</strong></div><div>SPD: <strong id="speed">180 KTS</strong></div><div>ALT: <strong id="altitude">1,200 M</strong></div><div>THROTTLE: <strong id="throttle-value">65%</strong></div><div>FUEL: <strong id="fuel">100%</strong></div><div>HEADING: <strong id="heading">000°</strong></div></div>
 <div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>Hold touch controls below on mobile</div><div id="center"></div><div id="status">LOADING FLIGHT ENVIRONMENT…</div><div id="render-error" style="display:none;position:fixed;z-index:20;left:50%;top:58%;transform:translateX(-50%);max-width:90%;padding:12px 16px;background:#3b1010;color:#fee2e2;border:1px solid #f87171;border-radius:8px;font:12px Consolas,monospace;text-align:center"></div><canvas id="radar" width="112" height="112"></canvas>
 <div id="bottom">
@@ -27,10 +34,25 @@ try {
   }
 }
 const params=new URLSearchParams(location.search), mission=params.get('mission')||'Canyon Ghost', seed=params.get('seed')||'SEED-LOCAL';
-document.getElementById('mission-title').textContent='OP: '+mission.toUpperCase();document.getElementById('seed-tag').textContent='SEED: '+seed;
+const areaId=['himalaya','desert','coastal','forest'].includes(params.get('area'))?params.get('area'):'himalaya';
+const areaNames={himalaya:'Himalayan Valley',desert:'Desert Dunes',coastal:'Coastal Islands',forest:'Green Forest'};
+const areaSelect=document.getElementById('area-select');
+areaSelect.value=areaId;
+document.getElementById('load-area').addEventListener('click',()=>{
+ const next=new URL(window.location.href);next.searchParams.set('area',areaSelect.value);window.location.href=next.href;
+});
+document.getElementById('mission-title').textContent='OP: '+mission.toUpperCase();
+document.getElementById('seed-tag').textContent='SEED: '+seed;
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bc9e2);
-scene.fog=new THREE.FogExp2(0xb8cbd2,0.000032);
+const areaVisuals={
+ himalaya:{sky:0x9bc9e2,fog:0xb8cbd2,fogDensity:0.000032,treeCount:1250},
+ desert:{sky:0xe9bd83,fog:0xd9b78f,fogDensity:0.000025,treeCount:45},
+ coastal:{sky:0x8dc9e8,fog:0xa8d4dc,fogDensity:0.000026,treeCount:420},
+ forest:{sky:0x9bc9d2,fog:0xa9c5b1,fogDensity:0.000034,treeCount:1900}
+};
+const visual=areaVisuals[areaId];
+scene.background=new THREE.Color(visual.sky);
+scene.fog=new THREE.FogExp2(visual.fog,visual.fogDensity);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,24000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
@@ -50,6 +72,24 @@ sun.shadow.camera.top=2200;sun.shadow.camera.bottom=-2200;
 sun.shadow.bias=-0.00018;scene.add(sun);
 
 function terrainHeight(x,z){
+ if(areaId==='desert'){
+  const dunes=155*Math.sin(x*.00052+Math.sin(z*.00019)*.8)
+   +72*Math.sin(x*.00105+z*.00016)
+   +28*Math.cos(x*.0022-z*.00035);
+  return 95+dunes+22*Math.sin(z*.00042);
+ }
+ if(areaId==='coastal'){
+  const island=Math.exp(-Math.pow(x/3900,2)-Math.pow((z+600)/5200,2));
+  const ridge=210*island+90*Math.sin(x*.00062+z*.00017)*island;
+  const lowWaves=12*Math.sin(x*.0013+z*.0011);
+  return -30+ridge+lowWaves;
+ }
+ if(areaId==='forest'){
+  const broad=220*Math.sin(x*.00042+Math.sin(z*.0002)*.7)
+   +125*Math.sin(x*.0009+z*.00025)
+   +60*Math.cos(x*.0018-z*.0004);
+  return broad+48*Math.sin(z*.00055+x*.00022)+22*Math.cos(x*.0025+z*.0015);
+ }
  const valleyAxis=420*Math.exp(-Math.pow(x/2600,2));
  const crossRidge=165*Math.sin(x*.00072+Math.sin(z*.00022)*.8)
   +95*Math.sin(x*.00155+z*.00023)
@@ -71,10 +111,17 @@ for(let i=0;i<tp.count;i++){
 terrainGeo.computeVertexNormals();
 const terrainColors=[];
 const normalAttr=terrainGeo.attributes.normal;
-const grassDeep=new THREE.Color(0x254b2b);
-const grassMid=new THREE.Color(0x47743b);
-const grassLight=new THREE.Color(0x77914c);
-const rockColor=new THREE.Color(0x77766a);
+const biomePalettes={
+ himalaya:{deep:0x254b2b,mid:0x47743b,light:0x77914c,rock:0x77766a},
+ desert:{deep:0x987044,mid:0xc49a60,light:0xe1c28a,rock:0x80694e},
+ coastal:{deep:0x2d694f,mid:0x4f9a69,light:0x8ab77a,rock:0x9b9b82},
+ forest:{deep:0x173f2c,mid:0x326b3d,light:0x638b50,rock:0x6d7560}
+};
+const palette=biomePalettes[areaId];
+const grassDeep=new THREE.Color(palette.deep);
+const grassMid=new THREE.Color(palette.mid);
+const grassLight=new THREE.Color(palette.light);
+const rockColor=new THREE.Color(palette.rock);
 for(let i=0;i<tp.count;i++){
  const x=tp.getX(i),z=tp.getZ(i),height=tp.getY(i);
  const slope=1-normalAttr.getY(i);
@@ -92,16 +139,27 @@ const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;
 terrain.receiveShadow=true;
 scene.add(terrain);
+if(areaId==='coastal'){
+ const sea=new THREE.Mesh(
+  new THREE.PlaneGeometry(26000,26000),
+  new THREE.MeshStandardMaterial({color:0x176b91,roughness:.28,metalness:.12})
+ );
+ sea.rotation.x=-Math.PI/2;
+ sea.position.y=-98;
+ sea.receiveShadow=true;
+ scene.add(sea);
+}
 
 // Photo-backed distant alpine mountain panorama using the supplied landscape reference.
 // The close terrain remains fully 3D; this image provides realistic far-distance scenery.
 // Load the alpine panorama from the site root. Keep it hidden until the
 // browser confirms the image loaded, so a missing file can never create a black panel.
+if(areaId==='himalaya'){
 const alpineBackdrop=new THREE.Mesh(
- new THREE.PlaneGeometry(30000,19000),
- new THREE.MeshBasicMaterial({color:0x9bc9e2,depthWrite:false,fog:false,side:THREE.DoubleSide})
+ new THREE.PlaneGeometry(30000,21430),
+ new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide})
 );
-alpineBackdrop.position.set(0,4100,-13200);
+alpineBackdrop.position.set(0,3650,-13200);
 alpineBackdrop.renderOrder=-5;
 alpineBackdrop.visible=false;
 scene.add(alpineBackdrop);
@@ -110,14 +168,30 @@ alpineLoader.setCrossOrigin('anonymous');
 alpineLoader.load(
  '/assets/alpine-panorama.jpg',
  texture=>{
-  texture.colorSpace=THREE.SRGBColorSpace;
-  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  texture.needsUpdate=true;
-  alpineBackdrop.material.map=texture;
+  // Preserve the source photograph's aspect ratio and feather its lower edge
+  // so the photographic ridges blend into the foreground 3D valley.
+  const source=texture.image;
+  const blendCanvas=document.createElement('canvas');
+  blendCanvas.width=source.naturalWidth||source.width;
+  blendCanvas.height=source.naturalHeight||source.height;
+  const blendCtx=blendCanvas.getContext('2d');
+  blendCtx.drawImage(source,0,0,blendCanvas.width,blendCanvas.height);
+  blendCtx.globalCompositeOperation='destination-out';
+  const fade=blendCtx.createLinearGradient(0,blendCanvas.height*.66,0,blendCanvas.height*.99);
+  fade.addColorStop(0,'rgba(0,0,0,0)');
+  fade.addColorStop(.55,'rgba(0,0,0,.32)');
+  fade.addColorStop(1,'rgba(0,0,0,1)');
+  blendCtx.fillStyle=fade;
+  blendCtx.fillRect(0,blendCanvas.height*.66,blendCanvas.width,blendCanvas.height*.34);
+  const blendedTexture=new THREE.CanvasTexture(blendCanvas);
+  blendedTexture.colorSpace=THREE.SRGBColorSpace;
+  blendedTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  blendedTexture.needsUpdate=true;
+  alpineBackdrop.material.map=blendedTexture;
   alpineBackdrop.material.color.set(0xffffff);
   alpineBackdrop.material.needsUpdate=true;
   alpineBackdrop.visible=true;
-  console.info('SkyContract alpine panorama loaded.');
+  console.info('SkyContract alpine panorama loaded and blended.');
  },
  undefined,
  error=>{
@@ -125,22 +199,28 @@ alpineLoader.load(
   console.error('SkyContract alpine panorama failed to load. Check that /assets/alpine-panorama.jpg exists in the Vercel deployment.',error);
  }
 );
+}
 
 // A distant tree belt adds scale and depth without expensive individual draw calls.
 const treeTrunkGeo=new THREE.CylinderGeometry(3,5,34,5);
 const treeTopGeo=new THREE.IcosahedronGeometry(1,1);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x554b39,roughness:1});
 const leafMat=new THREE.MeshStandardMaterial({color:0x587b4e,roughness:1,flatShading:true});
-const treeCount=1250;
+const treeCount=visual.treeCount;
 const trunks=new THREE.InstancedMesh(treeTrunkGeo,trunkMat,treeCount);
 const crowns=new THREE.InstancedMesh(treeTopGeo,leafMat,treeCount);
 const dummy=new THREE.Object3D();
 for(let i=0;i<treeCount;i++){
  const side=(i%2===0?-1:1);
- const x=side*(1500+((Math.sin(i*127.1)*.5+.5)*4700));
- const z=-350-Math.abs(Math.cos(i*71.7))*5200;
+ let x=side*(1500+((Math.sin(i*127.1)*.5+.5)*4700));
+ let z=-350-Math.abs(Math.cos(i*71.7))*5200;
+ if(areaId==='desert'){x=(Math.sin(i*41.3)*.5+.5)*15000-7500;z=-500-Math.abs(Math.cos(i*17.7))*6500;}
+ if(areaId==='coastal'){x=(Math.sin(i*71.3)*.5+.5)*7200-3600;z=-800-Math.cos(i*31.7)*3900;}
+ if(areaId==='forest'){x=(Math.sin(i*127.1)*.5+.5)*14500-7250;z=-500-Math.abs(Math.cos(i*71.7))*7200;}
  const y=terrainHeight(x,z)-110;
- const scale=.62+((Math.sin(i*11.9)*.5+.5)*1.05);
+ if(areaId==='coastal'&&y<-70){dummy.position.set(0,-10000,0);dummy.scale.setScalar(0);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);crowns.setMatrixAt(i,dummy.matrix);continue;}
+ const baseScale=areaId==='desert'?.22:(areaId==='coastal'?.72:1);
+ const scale=baseScale*(.62+((Math.sin(i*11.9)*.5+.5)*1.05));
  dummy.position.set(x,y+17*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=i*1.7;dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
  dummy.position.set(x,y+62*scale,z);dummy.scale.set(31*scale,46*scale,29*scale);dummy.rotation.y=i*2.1;dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
 }
@@ -285,7 +365,7 @@ function animate(now){
   if(fuel<20)document.getElementById('status').textContent='LOW FUEL — RETURN TO BASE';
  }
  renderer.render(scene,camera);
- if(firstFrame){document.getElementById('status').textContent='MISSION AREA ACTIVE';firstFrame=false;}
+ if(firstFrame){document.getElementById('status').textContent=areaNames[areaId].toUpperCase()+' · MISSION AREA ACTIVE';firstFrame=false;}
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
