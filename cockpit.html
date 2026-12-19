@@ -89,51 +89,54 @@ terrain.position.y=-110;terrain.receiveShadow=true;scene.add(terrain);
 
 // V6 mountain ranges: broad, irregular ridge masses with multiple peaks.
 // No repeating bitmap is applied, avoiding the visible horizontal striping from V5.
-function makeMountainGeometry(radius,height,seed){
- const nx=34,nz=22,vertices=[],colors=[],indices=[];
- const rockLow=new THREE.Color(0x77776d),rockMid=new THREE.Color(0x9a9789),rockHigh=new THREE.Color(0xb9b3a3);
+// Continuous terrain ridgelines replace the repeated pointed mountain meshes.
+// Each ridge is a broad height-field with varied peaks, saddles and foothills.
+function makeRidgeGeometry(seed, ridgeIndex){
+ const nx=150, nz=42, width=19000, depth=3300;
+ const positions=[], colors=[], uvs=[], indices=[];
+ const rockLow=new THREE.Color(0x66716b);
+ const rockMid=new THREE.Color(0x8b9189);
+ const rockHigh=new THREE.Color(0xb0ad9f);
  for(let iz=0;iz<=nz;iz++){
-  const v=iz/nz, z=(v-.5)*radius*1.65;
+  const v=iz/nz;
   for(let ix=0;ix<=nx;ix++){
-   const u=ix/nx, x=(u-.5)*radius*2.5;
-   const edge=Math.pow(Math.max(0,1-Math.pow(Math.abs(u-.5)*2,2)),.55);
-   const ridgeZ=(Math.sin(u*8.2+seed)*.13+Math.sin(u*19+seed*2)*.045)*radius;
-   const across=(z-ridgeZ)/(radius*.42);
-   const shoulder=Math.exp(-across*across*1.55);
-   const secondary=.18*Math.exp(-Math.pow((z-ridgeZ-radius*.33)/(radius*.22),2));
-   const peaks=.72+.20*Math.sin(u*17+seed*1.7)+.12*Math.sin(u*39+seed*3.1)+.06*Math.cos(u*67+seed);
-   const rough=1+.035*Math.sin(ix*2.17+iz*1.73+seed*8)+.018*Math.cos(ix*4.3-iz*3.1);
-   const y=Math.max(0,height*edge*(shoulder+secondary)*peaks*rough);
-   vertices.push(x,y,z);
-   const elevation=THREE.MathUtils.clamp(y/(height*.92),0,1);
-   const c=rockLow.clone().lerp(rockMid,THREE.MathUtils.smoothstep(elevation,.08,.58));
-   c.lerp(rockHigh,THREE.MathUtils.smoothstep(elevation,.66,.98)*.38);
-   const faceShade=.94+.06*Math.sin(ix*.63+iz*.39+seed);
-   c.multiplyScalar(faceShade);
+   const u=ix/nx, x=(u-.5)*width, z=v*depth;
+   const broad=Math.sin(u* Math.PI*7 + seed)*.5+.5;
+   const secondary=Math.sin(u*Math.PI*17+seed*2)*.5+.5;
+   const fine=Math.sin(u*Math.PI*31+seed*4)*.5+.5;
+   const envelope=Math.pow(Math.sin(Math.PI*u),.28);
+   const peaks=(180+broad*330+secondary*130+fine*45)*envelope;
+   const foothill=(1-v)*(85+55*Math.sin(u*22+seed));
+   const fade=Math.pow(1-v,.7);
+   const rolling=(Math.sin(u*19+v*3+seed)*36+Math.cos(u*37-v*5+seed)*18)*fade;
+   const y=Math.max(5,peaks*fade+foothill+rolling);
+   positions.push(x,y,z);
+   let c=rockLow.clone().lerp(rockMid,THREE.MathUtils.clamp(y/470,0,1));
+   c.lerp(rockHigh,THREE.MathUtils.clamp((y-390)/300,0,.5));
    colors.push(c.r,c.g,c.b);
+   uvs.push(u*8,v*3);
   }
  }
- for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){
-  const a=iz*(nx+1)+ix,b=a+1,c=a+(nx+1),d=c+1;
-  indices.push(a,c,b,b,c,d);
+ for(let iz=0;iz<nz;iz++){
+  for(let ix=0;ix<nx;ix++){
+   const a=iz*(nx+1)+ix,b=a+1,c=a+(nx+1),d=c+1;
+   indices.push(a,c,b,b,c,d);
+  }
  }
  const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- g.setIndex(indices);g.computeVertexNormals();return g;
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ return g;
 }
-for(let r=0;r<4;r++){
- const ridge=new THREE.Group(),count=24;
- for(let i=0;i<count;i++){
-  const seed=Math.sin((i+1)*91.7+(r+1)*17.3);
-  const height=300+Math.abs(seed)*510+(r===0?60:0);
-  const radius=390+r*65+Math.abs(Math.cos(i*7.3+r))*155;
-  const geom=makeMountainGeometry(radius,height,seed*9);
-  const mountain=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,metalness:0,side:THREE.DoubleSide}));
-  mountain.position.set((i-(count-1)/2)*(650+r*105)+Math.sin(i*4+r)*95,-95,-3900-r*1700+Math.cos(i*2.7+r)*310);
-  mountain.rotation.y=seed*.24;
-  mountain.castShadow=true;mountain.receiveShadow=true;ridge.add(mountain);
- }
+for(let r=0;r<3;r++){
+ const ridge=new THREE.Mesh(
+  makeRidgeGeometry(1.7+r*2.35,r),
+  new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,metalness:0,side:THREE.DoubleSide})
+ );
+ ridge.position.set(0,-105,-4300-r*3150);
+ ridge.receiveShadow=true;
  scene.add(ridge);
 }
 
@@ -225,7 +228,7 @@ jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh
 
 // Layered cloud banks made from soft overlapping ellipsoids.
 const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f6f8,roughness:1,transparent:true,opacity:.9,flatShading:true});
-for(let c=0;c<30;c++){
+for(let c=0;c<18;c++){
  const cloud=new THREE.Group();
  const cx=(Math.sin(c*19.17)*.5+.5)*15000-7500;
  const cy=1450+(Math.sin(c*7.31)*.5+.5)*2200;
