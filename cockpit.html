@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SkyContract | Mission Cockpit</title>
+<title>SkyContract | Mission Cockpit V10</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
@@ -140,42 +140,9 @@ terrain.position.y=-110;
 terrain.receiveShadow=true;
 scene.add(terrain);
 
-// Himalayan transition ridge: real 3D peaks bridge the procedural valley and
-// the distant photographic panorama, so the image no longer looks like a strip.
-if(areaId==='himalaya'){
- const ridgeRock=new THREE.MeshStandardMaterial({color:0x667b83,roughness:1,flatShading:true});
- const ridgeShadow=new THREE.MeshStandardMaterial({color:0x405963,roughness:1,flatShading:true});
- const ridgeSnow=new THREE.MeshStandardMaterial({color:0xdce8e9,roughness:1,flatShading:true});
- const ridgeBack=new THREE.MeshStandardMaterial({color:0x8a9da2,roughness:1,flatShading:true});
- const peaks=[
-  [-7600,-7200,1900,1050],[-6500,-6500,2400,1250],[-5300,-7600,1750,900],
-  [-4200,-6700,2850,1350],[-3000,-7900,2100,1050],[-1700,-6800,2500,1150],
-  [-300,-7600,3100,1450],[1100,-6600,2300,1100],[2450,-7900,2850,1300],
-  [3800,-6800,2150,1050],[5100,-7700,2650,1250],[6500,-6700,1950,950],
-  [-8200,-8500,1500,850],[-6000,-8800,1850,950],[-3800,-8600,1700,850],
-  [-1500,-9000,2100,1000],[900,-8600,1800,900],[3300,-8900,2200,1050],
-  [5600,-8500,1750,900],[7800,-9000,1450,800]
- ];
- for(let i=0;i<peaks.length;i++){
-  const [x,z,h,r]=peaks[i];
-  const base=terrainHeight(x,z)-90;
-  const geo=new THREE.ConeGeometry(r,h,7,2);
-  const mountain=new THREE.Mesh(geo,i%3===0?ridgeShadow:ridgeRock);
-  mountain.position.set(x,base+h/2,z);
-  mountain.rotation.y=(i%5)*.31;
-  mountain.castShadow=true;mountain.receiveShadow=true;scene.add(mountain);
-  const capH=h*.34,capR=r*.48;
-  const cap=new THREE.Mesh(new THREE.ConeGeometry(capR,capH,7,1),ridgeSnow);
-  cap.position.set(x,base+h*.82,z);
-  cap.rotation.y=mountain.rotation.y;cap.castShadow=true;scene.add(cap);
-  // A second, smaller flank adds a broken natural ridgeline silhouette.
-  if(i%2===0){
-   const flank=new THREE.Mesh(new THREE.ConeGeometry(r*.55,h*.62,6,1),ridgeBack);
-   flank.position.set(x+r*.68,base+h*.31,z+170);
-   flank.rotation.y=.42;flank.castShadow=true;scene.add(flank);
-  }
- }
-}
+// Himalayan scenery uses the photographic panorama and natural procedural foothills.
+// Do not add primitive cone-shaped mountain meshes here: they look artificial
+// and obstruct the real mountain image.
 if(areaId==='coastal'){
  const sea=new THREE.Mesh(
   new THREE.PlaneGeometry(26000,26000),
