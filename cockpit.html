@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SkyContract V19 | Mouse Flight Controls</title>
+<title>SkyContract V20 | Enhanced Tejas and Pilot Cockpit</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}@media(min-width:651px){#bottom button[data-hold]{display:none}}@media(max-width:650px){#bottom{gap:6px}#bottom button[data-hold]{display:inline-block}}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#mouse-hint{display:none}#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
@@ -15,8 +15,8 @@
 <option value="forest">Green Forest</option>
 </select>
 <button id="load-area">LOAD LOCATION</button><button id="camera-toggle" type="button">COCKPIT VIEW (C)</button><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
-<div id="telemetry" class="panel"><div>JET: <strong>TEJAS Mk1A · #1001</strong></div><div>SPD: <strong id="speed">180 KTS</strong></div><div>ALT: <strong id="altitude">1,200 M</strong></div><div>THROTTLE: <strong id="throttle-value">65%</strong></div><div>FUEL: <strong id="fuel">100%</strong></div><div>HEADING: <strong id="heading">000°</strong></div></div>
-<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>C / V : Change camera<br>Hold touch controls below on mobile</div><div id="center"></div><div id="view-label" class="panel" style="position:absolute;left:50%;top:calc(50% + 78px);transform:translateX(-50%);font-size:10px;letter-spacing:.08em">CHASE CAMERA</div><div id="status">LOADING FLIGHT ENVIRONMENT…</div><div id="render-error" style="display:none;position:fixed;z-index:20;left:50%;top:58%;transform:translateX(-50%);max-width:90%;padding:12px 16px;background:#3b1010;color:#fee2e2;border:1px solid #f87171;border-radius:8px;font:12px Consolas,monospace;text-align:center"></div><canvas id="radar" width="112" height="112"></canvas>
+<div id="telemetry" class="panel"><div>JET: <strong>TEJAS Mk1A-X · #1001</strong></div><div>SPD: <strong id="speed">180 KTS</strong></div><div>ALT: <strong id="altitude">1,200 M</strong></div><div>THROTTLE: <strong id="throttle-value">65%</strong></div><div>FUEL: <strong id="fuel">100%</strong></div><div>HEADING: <strong id="heading">000°</strong></div></div>
+<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>C / V : Change camera<br>Mouse : Pitch and turn<br>Hold touch controls below on mobile</div><div id="center"></div><div id="view-label" class="panel" style="position:absolute;left:50%;top:calc(50% + 78px);transform:translateX(-50%);font-size:10px;letter-spacing:.08em">CHASE CAMERA</div><div id="status">LOADING FLIGHT ENVIRONMENT…</div><div id="render-error" style="display:none;position:fixed;z-index:20;left:50%;top:58%;transform:translateX(-50%);max-width:90%;padding:12px 16px;background:#3b1010;color:#fee2e2;border:1px solid #f87171;border-radius:8px;font:12px Consolas,monospace;text-align:center"></div><canvas id="radar" width="112" height="112"></canvas>
 <div id="bottom">
 <label for="throttle">THR</label><input id="throttle" type="range" min="20" max="100" value="65">
 <span id="mouse-hint" style="font-size:10px;color:#bae6fd;white-space:nowrap;padding:0 8px">MOUSE: MOVE TO STEER · CENTRE TO LEVEL</span><button data-hold="left">◀ LEFT</button><button data-hold="up">▲ CLIMB</button><button data-hold="down">▼ DESCEND</button><button data-hold="right">RIGHT ▶</button>
@@ -378,7 +378,7 @@ if(areaId==='himalaya'){
 const jet=new THREE.Group();
 const airframe=new THREE.MeshStandardMaterial({color:0xb8c4ca,metalness:.48,roughness:.34});
 const edgeMat=new THREE.MeshStandardMaterial({color:0x536575,metalness:.5,roughness:.48});
-const canopyMat=new THREE.MeshPhysicalMaterial({color:0x0c526b,metalness:.65,roughness:.16,clearcoat:1,clearcoatRoughness:.08});
+const canopyMat=new THREE.MeshPhysicalMaterial({color:0x24728b,metalness:.28,roughness:.12,transparent:true,opacity:.38,depthWrite:false,clearcoat:1,clearcoatRoughness:.06});
 const darkMat=new THREE.MeshStandardMaterial({color:0x172536,metalness:.55,roughness:.55});
 
 // Main fuselage: tapered nose points in the direction of travel (-Z).
@@ -440,6 +440,80 @@ const noseSensor=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.Mes
 noseSensor.position.set(0,1,-91);jet.add(noseSensor);
 const spine=new THREE.Mesh(new THREE.BoxGeometry(7,3,42),edgeMat);spine.position.set(0,6,5);jet.add(spine);
 
+
+// V20 enhanced exterior pass: cockpit framing, wing markings, access panels,
+// aerodynamic fairings, exhaust rings and a visible seated pilot.
+const liveryDark=new THREE.MeshStandardMaterial({color:0x263b4c,metalness:.55,roughness:.4});
+const liveryLight=new THREE.MeshStandardMaterial({color:0xdce5e8,metalness:.35,roughness:.45});
+const roundelBlue=new THREE.MeshBasicMaterial({color:0x173d73});
+const roundelWhite=new THREE.MeshBasicMaterial({color:0xf2f6f7});
+const roundelAmber=new THREE.MeshBasicMaterial({color:0xe58b32});
+const pilotSuit=new THREE.MeshStandardMaterial({color:0x263d42,roughness:.86});
+const pilotHarness=new THREE.MeshStandardMaterial({color:0x171f26,roughness:.8});
+const pilotHelmet=new THREE.MeshStandardMaterial({color:0xd8e0e2,metalness:.22,roughness:.28});
+const pilotVisor=new THREE.MeshPhysicalMaterial({color:0x071b2a,metalness:.65,roughness:.12,clearcoat:1});
+const pilotGlove=new THREE.MeshStandardMaterial({color:0x111c24,roughness:.82});
+
+// Canopy arch rails and windscreen sill.
+for(const side of [-1,1]){
+ const rail=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,78,8),liveryDark);
+ rail.rotation.x=Math.PI/2;rail.position.set(side*8.8,9.2,-24);jet.add(rail);
+ const shoulderFairing=new THREE.Mesh(new THREE.BoxGeometry(8,3,44),liveryLight);
+ shoulderFairing.position.set(side*12,-1,-6);jet.add(shoulderFairing);
+ const flapLine=new THREE.Mesh(new THREE.BoxGeometry(25,.35,.55),liveryDark);
+ flapLine.position.set(side*43,.25,-20);flapLine.rotation.y=side*.18;jet.add(flapLine);
+ const wingRoundelOuter=new THREE.Mesh(new THREE.CircleGeometry(7.1,32),roundelBlue);
+ wingRoundelOuter.rotation.x=-Math.PI/2;wingRoundelOuter.position.set(side*43,.45,-3);jet.add(wingRoundelOuter);
+ const wingRoundelWhite=new THREE.Mesh(new THREE.CircleGeometry(4.7,32),roundelWhite);
+ wingRoundelWhite.rotation.x=-Math.PI/2;wingRoundelWhite.position.set(side*43,.49,-3);jet.add(wingRoundelWhite);
+ const wingRoundelInner=new THREE.Mesh(new THREE.CircleGeometry(2.25,32),roundelAmber);
+ wingRoundelInner.rotation.x=-Math.PI/2;wingRoundelInner.position.set(side*43,.53,-3);jet.add(wingRoundelInner);
+}
+// Nose pitot probe and small chin sensor.
+const pitot=new THREE.Mesh(new THREE.CylinderGeometry(.45,.8,19,8),liveryLight);
+pitot.rotation.x=Math.PI/2;pitot.position.set(0,-.2,-105);jet.add(pitot);
+const chinSensor=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),canopyMat);
+chinSensor.scale.set(1,.65,1.2);chinSensor.position.set(0,-5,-73);jet.add(chinSensor);
+// Rear nozzle lip and segmented metallic petals.
+const nozzleLip=new THREE.Mesh(new THREE.TorusGeometry(6.3,.95,10,32),liveryLight);
+nozzleLip.position.set(0,0,67);jet.add(nozzleLip);
+for(let i=0;i<12;i++){
+ const a=i*Math.PI/6;
+ const petal=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,8),liveryDark);
+ petal.position.set(Math.cos(a)*5.8,Math.sin(a)*5.8,61);
+ petal.rotation.z=a;jet.add(petal);
+}
+// Two small ventral strakes add depth to the lower rear fuselage.
+for(const side of [-1,1]){
+ const strake=new THREE.Mesh(new THREE.BoxGeometry(2.2,10,22),edgeMat);
+ strake.position.set(side*7,-7,42);strake.rotation.x=-.12;jet.add(strake);
+}
+// Seated pilot visible through the tinted canopy.
+const pilot=new THREE.Group();
+const seatBack=new THREE.Mesh(new THREE.BoxGeometry(14,29,7),liveryDark);
+seatBack.position.set(0,2,-9);pilot.add(seatBack);
+const seatHeadrest=new THREE.Mesh(new THREE.BoxGeometry(13,10,7),edgeMat);
+seatHeadrest.position.set(0,19,-10);pilot.add(seatHeadrest);
+const pilotTorso=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),pilotSuit);
+pilotTorso.scale.set(7.1,10.5,6.2);pilotTorso.position.set(0,2,-20);pilot.add(pilotTorso);
+const pilotChestHarness=new THREE.Mesh(new THREE.BoxGeometry(11,2,1.5),pilotHarness);
+pilotChestHarness.position.set(0,6,-25.2);pilot.add(pilotChestHarness);
+for(const side of [-1,1]){
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(4.4,12,10),pilotSuit);
+ shoulder.scale.set(1.15,.9,1.1);shoulder.position.set(side*7,7,-20);pilot.add(shoulder);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(2.7,3.2,13,10),pilotSuit);
+ arm.rotation.z=side*.42;arm.rotation.x=-.2;arm.position.set(side*9,0,-23);pilot.add(arm);
+}
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(6.4,20,16),pilotHelmet);
+helmet.scale.set(1,1.05,1.02);helmet.position.set(0,14,-22);pilot.add(helmet);
+const visor=new THREE.Mesh(new THREE.SphereGeometry(5.8,20,12,0,Math.PI*2,0,Math.PI*.55),pilotVisor);
+visor.scale.set(1.02,.68,.38);visor.position.set(0,15.2,-27.1);pilot.add(visor);
+const oxygenMask=new THREE.Mesh(new THREE.BoxGeometry(5.5,4.5,3.4),pilotHarness);
+oxygenMask.position.set(0,10.6,-27.1);pilot.add(oxygenMask);
+const helmetStripe=new THREE.Mesh(new THREE.BoxGeometry(1.4,9,.6),roundelAmber);
+helmetStripe.position.set(0,18.2,-27.5);pilot.add(helmetStripe);
+pilot.position.set(0,0,0);jet.add(pilot);
+
 jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(jet);
 
 // V18: a lightweight interactive cockpit interior. It is a separate visual
@@ -486,6 +560,83 @@ const stick=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2,17,10),cockpitEdge);
 stick.position.set(0,3,-23);cockpitRig.add(stick);
 const stickGrip=new THREE.Mesh(new THREE.SphereGeometry(3.2,12,10),cockpitDark);
 stickGrip.position.set(0,12,-23);cockpitRig.add(stickGrip);
+
+// V20 cockpit framing and pilot's arms/hands, placed for a seated first-person view.
+const cockpitFrameMat=new THREE.MeshStandardMaterial({color:0x647987,metalness:.62,roughness:.32});
+const cockpitGlassMat=new THREE.MeshPhysicalMaterial({color:0x5bb7d1,transparent:true,opacity:.075,roughness:.08,metalness:.1,side:THREE.DoubleSide,depthWrite:false});
+const cockpitSuitMat=new THREE.MeshStandardMaterial({color:0x2d4548,roughness:.9});
+const cockpitGloveMat=new THREE.MeshStandardMaterial({color:0x101820,roughness:.85});
+const canopySideGlass=new THREE.Mesh(new THREE.PlaneGeometry(24,62),cockpitGlassMat);
+canopySideGlass.rotation.y=Math.PI/2;canopySideGlass.position.set(-55,29,-51);cockpitRig.add(canopySideGlass);
+const canopySideGlassR=new THREE.Mesh(new THREE.PlaneGeometry(24,62),cockpitGlassMat);
+canopySideGlassR.rotation.y=-Math.PI/2;canopySideGlassR.position.set(55,29,-51);cockpitRig.add(canopySideGlassR);
+for(const side of [-1,1]){
+ const canopyRail=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,92,8),cockpitFrameMat);
+ canopyRail.rotation.x=Math.PI/2;canopyRail.position.set(side*54,31,-52);cockpitRig.add(canopyRail);
+ const sideConsole=new THREE.Mesh(new THREE.BoxGeometry(15,8,48),cockpitDark);
+ sideConsole.position.set(side*51,1,-44);cockpitRig.add(sideConsole);
+ for(let i=0;i<4;i++){
+  const switchMesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,2,8),i%2?amberGlow:screenGlow);
+  switchMesh.rotation.x=Math.PI/2;switchMesh.position.set(side*50,7,-26-i*8);cockpitRig.add(switchMesh);
+ }
+}
+// Limb helper: a tapered cylinder aligned between two cockpit-space points.
+function cockpitLimb(a,b,radius,material){
+ const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,delta.length(),10),material);
+ mesh.position.copy(start).add(end).multiplyScalar(.5);
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+ cockpitRig.add(mesh);return mesh;
+}
+for(const side of [-1,1]){
+ cockpitLimb([side*24,-1,7],[side*15,-5,-9],5.2,cockpitSuitMat);
+ cockpitLimb([side*15,-5,-9],[side*5,-4,-22],4.0,cockpitSuitMat);
+ const glove=new THREE.Mesh(new THREE.SphereGeometry(4.2,12,10),cockpitGloveMat);
+ glove.scale.set(1,.8,1.25);glove.position.set(side*5,-4,-23);cockpitRig.add(glove);
+ const cuff=new THREE.Mesh(new THREE.TorusGeometry(3.7,.8,8,16),cockpitFrameMat);
+ cuff.position.set(side*12,-5,-12);cuff.rotation.x=Math.PI/2;cockpitRig.add(cuff);
+}
+// Animated-style screen graphics rendered as crisp local canvas textures.
+function makeInstrumentTexture(kind){
+ const c=document.createElement('canvas');c.width=512;c.height=320;
+ const g=c.getContext('2d');
+ g.fillStyle='#061522';g.fillRect(0,0,512,320);
+ g.strokeStyle='#1a5268';g.lineWidth=2;
+ for(let x=20;x<512;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,320);g.stroke();}
+ for(let y=20;y<320;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke();}
+ g.fillStyle='#8cecff';g.font='bold 24px Consolas';g.fillText(kind==='flight'?'FLIGHT DISPLAY':kind==='radar'?'TACTICAL MAP':'ENGINE MONITOR',22,34);
+ g.fillStyle='#d9f5ff';g.font='18px Consolas';
+ if(kind==='flight'){
+  g.fillText('ALT  01200 M',24,72);g.fillText('SPD  0330 KTS',24,100);g.fillText('HDG  000 DEG',24,128);
+  g.strokeStyle='#8cecff';g.lineWidth=3;g.beginPath();g.moveTo(35,210);g.lineTo(477,210);g.moveTo(256,155);g.lineTo(256,280);g.stroke();
+  g.strokeStyle='#f6c85f';g.beginPath();g.moveTo(30,206);g.lineTo(482,206);g.stroke();
+  g.fillStyle='#8cecff';g.fillText('PITCH  0.0',185,178);
+ }else if(kind==='radar'){
+  g.strokeStyle='#2aa8a5';g.lineWidth=3;g.beginPath();g.arc(256,178,122,0,Math.PI*2);g.moveTo(134,178);g.lineTo(378,178);g.moveTo(256,56);g.lineTo(256,300);g.stroke();
+  g.fillStyle='#72f1d0';for(const [x,y] of [[215,124],[306,142],[280,235],[177,211],[341,204]]){g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();}
+  g.fillStyle='#8cecff';g.fillText('RANGE  40 NM',24,292);
+ }else{
+  g.fillText('RPM  68%',24,78);g.fillText('TEMP  540 C',24,110);g.fillText('FUEL  100%',24,142);
+  for(let i=0;i<5;i++){g.fillStyle=i<4?'#35d3c1':'#f6c85f';g.fillRect(28+i*92,206,68,22);}
+  g.fillStyle='#8cecff';g.fillText('SYSTEMS NOMINAL',24,282);
+ }
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+}
+const displayTextures=[
+ {x:-28,texture:makeInstrumentTexture('flight')},
+ {x:28,texture:makeInstrumentTexture('radar')}
+];
+for(const item of displayTextures){
+ const screen=new THREE.Mesh(new THREE.PlaneGeometry(34,19),new THREE.MeshBasicMaterial({map:item.texture}));
+ screen.position.set(item.x,15,-60.05);cockpitRig.add(screen);
+}
+const engineScreen=new THREE.Mesh(new THREE.PlaneGeometry(23,12),new THREE.MeshBasicMaterial({map:makeInstrumentTexture('engine')}));
+engineScreen.position.set(0,17,-61.35);cockpitRig.add(engineScreen);
+// A slim forward windscreen arch and centre canopy bow.
+const bow=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,68,8),cockpitFrameMat);
+bow.rotation.z=Math.PI/2;bow.position.set(0,39,-91);cockpitRig.add(bow);
+const centreBow=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,34,8),cockpitFrameMat);
+centreBow.position.set(0,32,-91);cockpitRig.add(centreBow);
 cockpitRig.visible=false;
 scene.add(cockpitRig);
 
@@ -601,7 +752,7 @@ function animate(now){
   jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
   if(cameraMode==='cockpit'){
    // Camera is placed just behind the instrument panel and follows aircraft attitude.
-   const cockpitEye=new THREE.Vector3(0,22,-14);
+   const cockpitEye=new THREE.Vector3(0,24,10);
    camera.position.copy(jet.localToWorld(cockpitEye));
    camera.quaternion.copy(jet.quaternion);
    cockpitRig.position.copy(jet.position);
