@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SkyContract V17 | Photographic Alpine Backdrop</title>
+<title>SkyContract V19 | Mouse Flight Controls</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}@media(min-width:651px){#bottom button[data-hold]{display:none}}@media(max-width:650px){#bottom{gap:6px}#bottom button[data-hold]{display:inline-block}}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#mouse-hint{display:none}#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
 <body><div id="hud">
 <div id="top" class="panel"><strong id="mission-title">MISSION</strong><span id="seed-tag">SEED: --</span><label for="area-select" style="font-size:11px">LOCATION</label>
@@ -14,12 +14,12 @@
 <option value="coastal">Coastal Islands</option>
 <option value="forest">Green Forest</option>
 </select>
-<button id="load-area">LOAD LOCATION</button><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
+<button id="load-area">LOAD LOCATION</button><button id="camera-toggle" type="button">COCKPIT VIEW (C)</button><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
 <div id="telemetry" class="panel"><div>JET: <strong>TEJAS Mk1A · #1001</strong></div><div>SPD: <strong id="speed">180 KTS</strong></div><div>ALT: <strong id="altitude">1,200 M</strong></div><div>THROTTLE: <strong id="throttle-value">65%</strong></div><div>FUEL: <strong id="fuel">100%</strong></div><div>HEADING: <strong id="heading">000°</strong></div></div>
-<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>Hold touch controls below on mobile</div><div id="center"></div><div id="status">LOADING FLIGHT ENVIRONMENT…</div><div id="render-error" style="display:none;position:fixed;z-index:20;left:50%;top:58%;transform:translateX(-50%);max-width:90%;padding:12px 16px;background:#3b1010;color:#fee2e2;border:1px solid #f87171;border-radius:8px;font:12px Consolas,monospace;text-align:center"></div><canvas id="radar" width="112" height="112"></canvas>
+<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>C / V : Change camera<br>Hold touch controls below on mobile</div><div id="center"></div><div id="view-label" class="panel" style="position:absolute;left:50%;top:calc(50% + 78px);transform:translateX(-50%);font-size:10px;letter-spacing:.08em">CHASE CAMERA</div><div id="status">LOADING FLIGHT ENVIRONMENT…</div><div id="render-error" style="display:none;position:fixed;z-index:20;left:50%;top:58%;transform:translateX(-50%);max-width:90%;padding:12px 16px;background:#3b1010;color:#fee2e2;border:1px solid #f87171;border-radius:8px;font:12px Consolas,monospace;text-align:center"></div><canvas id="radar" width="112" height="112"></canvas>
 <div id="bottom">
 <label for="throttle">THR</label><input id="throttle" type="range" min="20" max="100" value="65">
-<button data-hold="left">◀ LEFT</button><button data-hold="up">▲ CLIMB</button><button data-hold="down">▼ DESCEND</button><button data-hold="right">RIGHT ▶</button>
+<span id="mouse-hint" style="font-size:10px;color:#bae6fd;white-space:nowrap;padding:0 8px">MOUSE: MOVE TO STEER · CENTRE TO LEVEL</span><button data-hold="left">◀ LEFT</button><button data-hold="up">▲ CLIMB</button><button data-hold="down">▼ DESCEND</button><button data-hold="right">RIGHT ▶</button>
 <button id="pause">PAUSE</button></div></div>
 <script type="module">
 try {
@@ -439,7 +439,70 @@ for(const side of [-1,1]){
 const noseSensor=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshStandardMaterial({color:0x263e50,metalness:.7,roughness:.25}));
 noseSensor.position.set(0,1,-91);jet.add(noseSensor);
 const spine=new THREE.Mesh(new THREE.BoxGeometry(7,3,42),edgeMat);spine.position.set(0,6,5);jet.add(spine);
+
 jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(jet);
+
+// V18: a lightweight interactive cockpit interior. It is a separate visual
+// assembly so the existing external aircraft model and flight physics remain intact.
+const cockpitRig=new THREE.Group();
+const cockpitDark=new THREE.MeshStandardMaterial({color:0x101d2a,metalness:.38,roughness:.58});
+const cockpitEdge=new THREE.MeshStandardMaterial({color:0x536575,metalness:.58,roughness:.4});
+const screenMat=new THREE.MeshBasicMaterial({color:0x071b28});
+const screenGlow=new THREE.MeshBasicMaterial({color:0x38bdf8});
+const amberGlow=new THREE.MeshBasicMaterial({color:0xfbbf24});
+const cockpitPanel=new THREE.Mesh(new THREE.BoxGeometry(118,13,24),cockpitDark);
+cockpitPanel.position.set(0,1,-56);cockpitRig.add(cockpitPanel);
+const glareshield=new THREE.Mesh(new THREE.BoxGeometry(124,4,13),cockpitEdge);
+glareshield.position.set(0,9,-51);cockpitRig.add(glareshield);
+for(const side of [-1,1]){
+ const display=new THREE.Mesh(new THREE.BoxGeometry(39,25,2),screenMat);
+ display.position.set(side*28,15,-62);cockpitRig.add(display);
+ const glass=new THREE.Mesh(new THREE.BoxGeometry(35,20,.7),screenGlow);
+ glass.position.set(side*28,15,-60.7);cockpitRig.add(glass);
+ const bezel=new THREE.Mesh(new THREE.BoxGeometry(42,28,1.4),cockpitEdge);
+ bezel.position.set(side*28,15,-63.5);cockpitRig.add(bezel);
+ const bezelCut=new THREE.Mesh(new THREE.BoxGeometry(35,20,.8),screenMat);
+ bezelCut.position.set(side*28,15,-62.5);cockpitRig.add(bezelCut);
+ for(let i=0;i<5;i++){
+  const knob=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,2,8),cockpitEdge);
+  knob.rotation.x=Math.PI/2;knob.position.set(side*28+(i-2)*7,3,-61);cockpitRig.add(knob);
+ }
+}
+const centerDisplay=new THREE.Mesh(new THREE.BoxGeometry(28,18,1.5),screenMat);
+centerDisplay.position.set(0,17,-63);cockpitRig.add(centerDisplay);
+const centerScreen=new THREE.Mesh(new THREE.BoxGeometry(24,14,.7),new THREE.MeshBasicMaterial({color:0x123d50}));
+centerScreen.position.set(0,17,-61.9);cockpitRig.add(centerScreen);
+// HUD combiner glass and its restrained cyan symbology.
+const hudGlass=new THREE.Mesh(new THREE.PlaneGeometry(36,25),new THREE.MeshBasicMaterial({color:0x72d8e8,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));
+hudGlass.position.set(0,31,-88);cockpitRig.add(hudGlass);
+const hudLineMat=new THREE.MeshBasicMaterial({color:0x8cecff});
+const hudRing=new THREE.Mesh(new THREE.TorusGeometry(7,.32,6,48),hudLineMat);
+hudRing.position.set(0,31,-87.5);cockpitRig.add(hudRing);
+const hudBar=new THREE.Mesh(new THREE.BoxGeometry(27,.35,.35),hudLineMat);
+hudBar.position.set(0,31,-87.5);cockpitRig.add(hudBar);
+const stickBase=new THREE.Mesh(new THREE.CylinderGeometry(5,7,4,12),cockpitDark);
+stickBase.position.set(0,-5,-23);cockpitRig.add(stickBase);
+const stick=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2,17,10),cockpitEdge);
+stick.position.set(0,3,-23);cockpitRig.add(stick);
+const stickGrip=new THREE.Mesh(new THREE.SphereGeometry(3.2,12,10),cockpitDark);
+stickGrip.position.set(0,12,-23);cockpitRig.add(stickGrip);
+cockpitRig.visible=false;
+scene.add(cockpitRig);
+
+let cameraMode='chase';
+const cameraToggle=document.getElementById('camera-toggle');
+const viewLabel=document.getElementById('view-label');
+function setCameraMode(mode){
+ cameraMode=mode==='cockpit'?'cockpit':'chase';
+ const inCockpit=cameraMode==='cockpit';
+ jet.visible=!inCockpit;
+ cockpitRig.visible=inCockpit;
+ cameraToggle.textContent=inCockpit?'CHASE VIEW (C)':'COCKPIT VIEW (C)';
+ viewLabel.textContent=inCockpit?'FIRST-PERSON COCKPIT':'THIRD-PERSON CHASE CAMERA';
+ document.getElementById('status').textContent=inCockpit?'COCKPIT VIEW · MISSION AREA ACTIVE':areaNames[areaId].toUpperCase()+' · MISSION AREA ACTIVE';
+}
+cameraToggle.addEventListener('click',()=>setCameraMode(cameraMode==='chase'?'cockpit':'chase'));
+
 
 // Layered cloud banks made from soft overlapping ellipsoids.
 const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f6f8,roughness:1,transparent:true,opacity:.9,flatShading:false});
@@ -475,8 +538,25 @@ if(areaId==='himalaya'||areaId==='forest'){
 }
 let throttle=65,paused=false,fuel=100,speed=180,alt=1200,heading=0,pitch=0,roll=0;
 const keys=new Set(),slider=document.getElementById('throttle');
+let mouseTurn=0,mousePitch=0,mouseSteeringEnabled=false;
+const mouseHint=document.getElementById('mouse-hint');
+function axisFromPointer(value){
+ const dead=.10;
+ if(Math.abs(value)<dead)return 0;
+ return Math.sign(value)*Math.min(1,(Math.abs(value)-dead)/(1-dead));
+}
+addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse')return;
+ if(e.target.closest('button,input,select,label')){mouseTurn=0;mousePitch=0;return;}
+ mouseSteeringEnabled=true;
+ mouseTurn=axisFromPointer((e.clientX-innerWidth/2)/(innerWidth*.34));
+ mousePitch=axisFromPointer((innerHeight/2-e.clientY)/(innerHeight*.34));
+ if(mouseHint)mouseHint.textContent='MOUSE STEERING ACTIVE · MOVE TO CENTRE TO LEVEL';
+});
+addEventListener('blur',()=>{mouseTurn=0;mousePitch=0;mouseSteeringEnabled=false;});
+
 slider.addEventListener('input',()=>{throttle=Number(slider.value);document.getElementById('throttle-value').textContent=throttle+'%';});
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys.add(k);});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='c'&&!e.repeat)setCameraMode(cameraMode==='chase'?'cockpit':'chase');if(k==='v'&&!e.repeat)setCameraMode(cameraMode==='cockpit'?'chase':'cockpit');keys.add(k);});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-hold]').forEach(btn=>{
@@ -495,6 +575,7 @@ rc.strokeStyle='rgba(56,189,248,.6)';rc.beginPath();rc.arc(56,56,48,0,Math.PI*2)
 rc.moveTo(8,56);rc.lineTo(104,56);rc.moveTo(56,8);rc.lineTo(56,104);rc.stroke();
 rc.fillStyle='#67e8f9';rc.beginPath();rc.arc(56,56,3,0,Math.PI*2);rc.fill();
 let last=performance.now(),firstFrame=true;
+setCameraMode('chase');
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;
  if(!paused){
@@ -503,7 +584,9 @@ function animate(now){
   const climb=keys.has('w')||keys.has('arrowup')||keys.has('up');
   const descend=keys.has('s')||keys.has('arrowdown')||keys.has('down');
   const rollInput=(keys.has('q')?-1:0)+(keys.has('e')?1:0);
-  const turnInput=(right?1:0)-(left?1:0),pitchInput=(climb?1:0)-(descend?1:0);
+  const keyboardTurn=(right?1:0)-(left?1:0),keyboardPitch=(climb?1:0)-(descend?1:0);
+  const turnInput=mouseSteeringEnabled&&window.matchMedia('(pointer:fine)').matches?mouseTurn:keyboardTurn;
+  const pitchInput=mouseSteeringEnabled&&window.matchMedia('(pointer:fine)').matches?mousePitch:keyboardPitch;
   const boost=keys.has('shift')?1.35:1;
   // Direct, clearly visible arcade flight response.
   heading=(heading+turnInput*48*dt+360)%360;
@@ -516,8 +599,18 @@ function animate(now){
   jet.position.y=alt-300;
   jet.position.x+=Math.sin(heading*Math.PI/180)*speed*.55*dt;
   jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
-  const offset=new THREE.Vector3(0,145,350).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
-  camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+110,jet.position.z-125);
+  if(cameraMode==='cockpit'){
+   // Camera is placed just behind the instrument panel and follows aircraft attitude.
+   const cockpitEye=new THREE.Vector3(0,22,-14);
+   camera.position.copy(jet.localToWorld(cockpitEye));
+   camera.quaternion.copy(jet.quaternion);
+   cockpitRig.position.copy(jet.position);
+   cockpitRig.quaternion.copy(jet.quaternion);
+   cockpitRig.scale.copy(jet.scale);
+  }else{
+   const offset=new THREE.Vector3(0,145,350).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
+   camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+110,jet.position.z-125);
+  }
   if(alpineBackdrop){
    const h=heading*Math.PI/180,backdropDistance=15000;
    alpineBackdrop.position.set(jet.position.x+Math.sin(h)*backdropDistance,jet.position.y-1050,jet.position.z-Math.cos(h)*backdropDistance);
