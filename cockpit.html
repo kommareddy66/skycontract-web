@@ -151,54 +151,66 @@ if(areaId==='coastal'){
 }
 
 // Photo-backed distant alpine mountain panorama using the supplied landscape reference.
+// The camera is aimed closer to the horizon so the mountain range remains visible above the 3D valley.
 // The close terrain remains fully 3D; this image provides realistic far-distance scenery.
 // Load the alpine panorama from the site root. Keep it hidden until the
 // browser confirms the image loaded, so a missing file can never create a black panel.
 if(areaId==='himalaya'){
-const alpineBackdrop=new THREE.Mesh(
- new THREE.PlaneGeometry(30000,21430),
- new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide})
-);
-alpineBackdrop.position.set(0,3650,-13200);
-alpineBackdrop.renderOrder=-5;
-alpineBackdrop.visible=false;
-scene.add(alpineBackdrop);
-const alpineLoader=new THREE.TextureLoader();
-alpineLoader.setCrossOrigin('anonymous');
-alpineLoader.load(
- '/assets/alpine-panorama.jpg',
- texture=>{
-  // Preserve the source photograph's aspect ratio and feather its lower edge
-  // so the photographic ridges blend into the foreground 3D valley.
-  const source=texture.image;
-  const blendCanvas=document.createElement('canvas');
-  blendCanvas.width=source.naturalWidth||source.width;
-  blendCanvas.height=source.naturalHeight||source.height;
-  const blendCtx=blendCanvas.getContext('2d');
-  blendCtx.drawImage(source,0,0,blendCanvas.width,blendCanvas.height);
-  blendCtx.globalCompositeOperation='destination-out';
-  const fade=blendCtx.createLinearGradient(0,blendCanvas.height*.66,0,blendCanvas.height*.99);
-  fade.addColorStop(0,'rgba(0,0,0,0)');
-  fade.addColorStop(.55,'rgba(0,0,0,.32)');
-  fade.addColorStop(1,'rgba(0,0,0,1)');
-  blendCtx.fillStyle=fade;
-  blendCtx.fillRect(0,blendCanvas.height*.66,blendCanvas.width,blendCanvas.height*.34);
-  const blendedTexture=new THREE.CanvasTexture(blendCanvas);
-  blendedTexture.colorSpace=THREE.SRGBColorSpace;
-  blendedTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  blendedTexture.needsUpdate=true;
-  alpineBackdrop.material.map=blendedTexture;
-  alpineBackdrop.material.color.set(0xffffff);
-  alpineBackdrop.material.needsUpdate=true;
-  alpineBackdrop.visible=true;
-  console.info('SkyContract alpine panorama loaded and blended.');
- },
- undefined,
- error=>{
-  alpineBackdrop.visible=false;
-  console.error('SkyContract alpine panorama failed to load. Check that /assets/alpine-panorama.jpg exists in the Vercel deployment.',error);
- }
-);
+ const alpineBackdrop=new THREE.Mesh(
+  new THREE.PlaneGeometry(30000,16875),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide})
+ );
+ alpineBackdrop.position.set(0,750,-10500);
+ alpineBackdrop.renderOrder=-5;
+ alpineBackdrop.visible=false;
+ scene.add(alpineBackdrop);
+ const alpineLoader=new THREE.TextureLoader();
+ alpineLoader.setCrossOrigin('anonymous');
+ alpineLoader.load(
+  '/assets/alpine-panorama.jpg',
+  texture=>{
+   // Crop the supplied photograph to a wide 16:9 panorama before blending.
+   // This avoids stretching portrait/near-square source images across the horizon.
+   const source=texture.image;
+   const canvas=document.createElement('canvas');
+   canvas.width=1920;
+   canvas.height=1080;
+   const ctx=canvas.getContext('2d');
+   const sourceRatio=source.naturalWidth/source.naturalHeight;
+   const targetRatio=16/9;
+   let sx=0,sy=0,sw=source.naturalWidth,sh=source.naturalHeight;
+   if(sourceRatio>targetRatio){
+    sw=source.naturalHeight*targetRatio;
+    sx=(source.naturalWidth-sw)/2;
+   }else{
+    sh=source.naturalWidth/targetRatio;
+    sy=(source.naturalHeight-sh)/2;
+   }
+   ctx.drawImage(source,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+   // Softly dissolve the lower edge into the 3D valley instead of cutting it off.
+   ctx.globalCompositeOperation='destination-out';
+   const fade=ctx.createLinearGradient(0,canvas.height*.76,0,canvas.height);
+   fade.addColorStop(0,'rgba(0,0,0,0)');
+   fade.addColorStop(.45,'rgba(0,0,0,.18)');
+   fade.addColorStop(1,'rgba(0,0,0,1)');
+   ctx.fillStyle=fade;
+   ctx.fillRect(0,canvas.height*.76,canvas.width,canvas.height*.24);
+   const blendedTexture=new THREE.CanvasTexture(canvas);
+   blendedTexture.colorSpace=THREE.SRGBColorSpace;
+   blendedTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   blendedTexture.needsUpdate=true;
+   alpineBackdrop.material.map=blendedTexture;
+   alpineBackdrop.material.color.set(0xffffff);
+   alpineBackdrop.material.needsUpdate=true;
+   alpineBackdrop.visible=true;
+   console.info('SkyContract alpine panorama loaded and blended.');
+  },
+  undefined,
+  error=>{
+   alpineBackdrop.visible=false;
+   console.error('SkyContract alpine panorama failed to load. Check that /assets/alpine-panorama.jpg exists in the Vercel deployment.',error);
+  }
+ );
 }
 
 // A distant tree belt adds scale and depth without expensive individual draw calls.
@@ -357,7 +369,7 @@ function animate(now){
   jet.position.x+=Math.sin(heading*Math.PI/180)*speed*.55*dt;
   jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
   const offset=new THREE.Vector3(0,145,350).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
-  camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+5,jet.position.z-125);
+  camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+110,jet.position.z-125);
   document.getElementById('speed').textContent=Math.round(speed)+' KTS';
   document.getElementById('altitude').textContent=Math.round(alt)+' M';
   document.getElementById('fuel').textContent=Math.round(fuel)+'%';
