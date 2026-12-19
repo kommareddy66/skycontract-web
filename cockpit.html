@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SkyContract V12 | Continuous 3D Himalayan Cockpit</title>
+<title>SkyContract V17 | Photographic Alpine Backdrop</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
@@ -45,7 +45,7 @@ document.getElementById('mission-title').textContent='OP: '+mission.toUpperCase(
 document.getElementById('seed-tag').textContent='SEED: '+seed;
 const scene=new THREE.Scene();
 const areaVisuals={
- himalaya:{sky:0x9bc9e2,fog:0xb8cbd2,fogDensity:0.000052,treeCount:720},
+ himalaya:{sky:0x9bc9e2,fog:0xb8cbd2,fogDensity:0.000047,treeCount:900},
  desert:{sky:0xe9bd83,fog:0xd9b78f,fogDensity:0.000030,treeCount:55},
  coastal:{sky:0x8dc9e8,fog:0xa8d4dc,fogDensity:0.000032,treeCount:300},
  forest:{sky:0x9bc9d2,fog:0xa9c5b1,fogDensity:0.000044,treeCount:1450}
@@ -55,7 +55,7 @@ scene.background=new THREE.Color(visual.sky);
 scene.fog=new THREE.FogExp2(visual.fog,visual.fogDensity);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,32000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -63,8 +63,8 @@ renderer.toneMappingExposure=1.18;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.domElement.className='webgl';document.body.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f4ff,0x53664b,1.55));
-const sun=new THREE.DirectionalLight(0xffedcf,2.15);
+scene.add(new THREE.HemisphereLight(0xe8f4ff,0x53664b,1.72));
+const sun=new THREE.DirectionalLight(0xffedcf,2.35);
 sun.position.set(-2600,4200,-1800);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-2200;sun.shadow.camera.right=2200;
@@ -109,28 +109,60 @@ function terrainHeight(x,z){
   return broad+48*Math.sin(z*.00055+x*.00022)+22*Math.cos(x*.0025+z*.0015)
    +100*fbm2(x*.0010,z*.0010)+48*fbm2(x*.0034,z*.0034)+17*fbm2(x*.009,z*.009);
  }
- // One continuous Himalayan heightfield: the valley floor, rising side ranges,
- // and distant transverse peaks are all the same 3D mesh (no photo-plane horizon).
- const broad=fbm2(x*.00042,z*.00042);
- const medium=fbm2(x*.00105,z*.00105);
- const fine=fbm2(x*.0032,z*.0032);
- const ridgeSignal=1-Math.abs(fbm2(x*.00078+17,z*.00078-9));
- const sharpRidge=Math.pow(Math.max(0,ridgeSignal),2.35);
- const valleyFloor=115-235*Math.exp(-Math.pow(x/2850,2));
- const valleyUndulation=48*broad+28*medium+12*fine;
- // Two long mountain walls flank the open valley and rise progressively into
- // the distance, rather than appearing as a separate photographic backdrop.
- const sideEnvelope=Math.exp(-Math.pow((Math.abs(x)-6500)/3300,2));
- const sideRange=sideEnvelope*(1050+1550*(.34+.66*sharpRidge));
- const farEnvelope=Math.exp(-Math.pow((z+14500)/5200,2));
- const farRidgeSignal=1-Math.abs(fbm2(x*.00062+31,z*.00048+7));
- const farPeaks=farEnvelope*(1250+2250*Math.pow(Math.max(0,farRidgeSignal),1.8));
- const nearFoothills=250*Math.exp(-Math.pow((Math.abs(x)-3900)/1900,2))*(.55+.45*Math.abs(broad));
- const ridgeCuts=95*Math.sin(x*.00115+z*.00031)*sideEnvelope;
- return valleyFloor+valleyUndulation+sideRange+farPeaks+nearFoothills+ridgeCuts;
+ // V17: rugged alpine valley with additional fine-scale terrain detail. Broad ridges define the skyline; warped
+ // multi-scale ridged noise adds natural rock faces without isolated spikes.
+ const warpX=fbm2(x*.00042+13,z*.00042-21)*520;
+ const warpZ=fbm2(x*.00042-37,z*.00042+9)*520;
+ const wx=x+warpX,wz=z+warpZ;
+ const broad=fbm2(wx*.00030,wz*.00030);
+ const medium=fbm2(wx*.00078+5,wz*.00078-8);
+ const fine=fbm2(wx*.0020-11,wz*.0020+4);
+ const ridgeSignal=1-Math.abs(fbm2(wx*.00043+17,wz*.00043-9));
+ const sharpRidge=Math.pow(Math.max(0,ridgeSignal),2.05);
+ const detailSignal=1-Math.abs(fbm2(wx*.00118+31,wz*.00118+7));
+ const ridgeDetail=Math.pow(Math.max(0,detailSignal),1.65);
+ const valleyFloor=100-195*Math.exp(-Math.pow(x/3200,2));
+ const valleyUndulation=54*broad+28*medium+13*fine;
+ // Mountain shoulders rise on both sides of the open flight valley.
+ const sideEnvelope=Math.exp(-Math.pow((Math.abs(x)-6900)/3450,2));
+ const sideRange=sideEnvelope*(520+1420*(.16+.84*sharpRidge));
+ // A layered distant skyline gives the valley depth and varied peak heights.
+ const farEnvelope=Math.exp(-Math.pow((z+15100)/6000,2));
+ const farSignal=1-Math.abs(fbm2(wx*.00036+31,wz*.00033+7));
+ const farRidge=Math.pow(Math.max(0,farSignal),1.9);
+ const farDetail=1-Math.abs(fbm2(wx*.00105-19,wz*.00105+27));
+ const farPeaks=farEnvelope*(650+1680*(.14+.86*farRidge)+115*Math.pow(Math.max(0,farDetail),1.7));
+ // Fractured ridge relief is strongest on the mountain flanks, not the valley.
+ const ruggedRelief=sideEnvelope*(145*ridgeDetail+38*fbm2(wx*.0032,wz*.0032));
+ const farRelief=farEnvelope*(105*Math.pow(Math.max(0,detailSignal),1.4)+34*fbm2(wx*.0038,wz*.0038));
+ const nearFoothills=175*Math.exp(-Math.pow((Math.abs(x)-4050)/2050,2))*(.55+.45*Math.abs(broad));
+ // V17: distinct alpine summit groups. These steep, irregular peak forms break
+ // the continuous rounded ridges into recognizable mountain massifs.
+ let summitField=0;
+ for(let i=0;i<8;i++){
+  const along=-1250-i*1780+Math.sin(i*1.73)*310;
+  const sideBase=5980+Math.sin(i*2.31)*520;
+  const peakWidth=880+((i*97)%260);
+  const peakDepth=1500+((i*173)%420);
+  for(const sign of [-1,1]){
+   const px=sign*(sideBase+Math.sin(i*1.19+sign)*180);
+   const dx=(wx-px)/peakWidth;
+   const dz=(wz-along)/peakDepth;
+   const radial=Math.sqrt(dx*dx*1.18+dz*dz*.72);
+   const peak=Math.pow(Math.max(0,1-radial),1.28);
+   const shoulder=Math.exp(-Math.pow((radial-1.05)*2.1,2));
+   summitField+=peak*(610+150*Math.sin(i*2.7+sign)) + shoulder*95;
+  }
+ }
+ // Narrow folded ridges and fractured high-frequency relief add sharper rock structure.
+ const foldedA=Math.pow(Math.max(0,1-Math.abs(Math.sin(wx*.00105+fbm2(wx*.0007,wz*.0007)*1.7))),2.7);
+ const foldedB=Math.pow(Math.max(0,1-Math.abs(Math.sin(wz*.00082+fbm2(wx*.0006,wz*.0006)*1.5))),3.0);
+ const knifeRidges=sideEnvelope*(105*foldedA+78*foldedB);
+ const cragNoise=sideEnvelope*(62*fbm2(wx*.0048,wz*.0048)+28*fbm2(wx*.010,wz*.010));
+ return valleyFloor+valleyUndulation+sideRange+farPeaks+nearFoothills+summitField+knifeRidges+cragNoise+48*Math.sin(x*.00072+z*.00019)*sideEnvelope+ruggedRelief+farRelief;
 }
 const terrainSize=areaId==='himalaya'?32000:18000;
-const terrainSegments=areaId==='himalaya'?360:240;
+const terrainSegments=areaId==='himalaya'?512:240;
 const terrainGeo=new THREE.PlaneGeometry(terrainSize,terrainSize,terrainSegments,terrainSegments);
 terrainGeo.rotateX(-Math.PI/2);
 const tp=terrainGeo.attributes.position;
@@ -161,10 +193,11 @@ for(let i=0;i<tp.count;i++){
  let c=grassDeep.clone().lerp(grassMid,THREE.MathUtils.clamp((height+240)/520,0,1));
  c.lerp(grassLight,noise*.16);
  if(areaId==='himalaya'){
-  const exposed=THREE.MathUtils.smoothstep(height,1050,1850);
-  const snow=THREE.MathUtils.smoothstep(height+noise*180,2050,2850);
-  c.lerp(alpineStone,exposed*.78);
-  c.lerp(snowColor,snow*.94);
+  const exposed=THREE.MathUtils.smoothstep(slope,.10,.34)*THREE.MathUtils.smoothstep(height,620,1450);
+  const snowLine=THREE.MathUtils.smoothstep(height+noise*260,1750,2650);
+  const snowPatch=THREE.MathUtils.smoothstep(.30+noise*.72,.48,.82);
+  c.lerp(alpineStone,exposed*.82);
+  c.lerp(snowColor,snowLine*snowPatch*.96);
  }else{
   c.lerp(rockColor,THREE.MathUtils.clamp((slope-.16)*2.1,0,.72));
  }
@@ -173,18 +206,87 @@ for(let i=0;i<tp.count;i++){
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));
 // Vertex-coloured terrain deliberately avoids the old repeating detail/bump map,
 // which produced visible grid-like striping across the valley.
+// V17: subtle generated micro-texture breaks up the smooth colour fields without
+// relying on a large external texture or a repeating visible grid.
+function makeGroundMicroTexture(){
+ const size=512,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size);
+ let state=0x16a1f00d;
+ const coarse=new Float32Array(size*size),fine=new Float32Array(size*size);
+ for(let i=0;i<coarse.length;i++){
+  state=(Math.imul(state,1664525)+1013904223)>>>0;coarse[i]=(state>>>8)/16777215;
+  state=(Math.imul(state,1664525)+1013904223)>>>0;fine[i]=(state>>>8)/16777215;
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x;
+  const broad=(coarse[i]+coarse[y*size+((x+7)&511)]+coarse[((y+9)&511)*size+x])/3;
+  const grain=fine[i];
+  const striation=.5+.5*Math.sin(x*.11+y*.027+Math.sin(y*.035)*2.2);
+  const n=Math.max(0,Math.min(255,204+(broad-.5)*48+(grain-.5)*27+(striation-.5)*13));
+  const k=i*4;image.data[k]=n;image.data[k+1]=n;image.data[k+2]=n;image.data[k+3]=255;
+ }
+ ctx.putImageData(image,0,0);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(16,16);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ return texture;
+}
+const groundMicroTexture=makeGroundMicroTexture();
 const terrainMaterial=new THREE.MeshStandardMaterial({
- vertexColors:true,roughness:.98,metalness:0,side:THREE.DoubleSide
+ map:groundMicroTexture,vertexColors:true,roughness:.96,metalness:0,side:THREE.DoubleSide
 });
+// V17 world-space shading adds fine stone/grass variation at several scales.
+// It is generated in the shader, so it does not need external image downloads.
+terrainMaterial.onBeforeCompile=(shader)=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTerrainWorldPosition;');
+ shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvTerrainWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+ varying vec3 vTerrainWorldPosition;
+ float terrainHashV17(vec3 p){p=fract(p*.3183099+vec3(.13,.17,.11));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float terrainNoiseV17(vec3 p){
+  vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  float a=terrainHashV17(i),b=terrainHashV17(i+vec3(1,0,0));
+  float c=terrainHashV17(i+vec3(0,1,0)),d=terrainHashV17(i+vec3(1,1,0));
+  float e=terrainHashV17(i+vec3(0,0,1)),f1=terrainHashV17(i+vec3(1,0,1));
+  float g=terrainHashV17(i+vec3(0,1,1)),h=terrainHashV17(i+vec3(1,1,1));
+  return mix(mix(mix(a,b,f.x),mix(c,d,f.x),f.y),mix(mix(e,f1,f.x),mix(g,h,f.x),f.y),f.z);
+ }`);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float v16Fine=terrainNoiseV17(vTerrainWorldPosition*.035);
+ float v16Medium=terrainNoiseV17(vTerrainWorldPosition*.009);
+ float v16Strata=terrainNoiseV17(vec3(vTerrainWorldPosition.x*.004,vTerrainWorldPosition.y*.016,vTerrainWorldPosition.z*.004));
+ diffuseColor.rgb*=0.91+v16Fine*.15+v16Medium*.10;
+ diffuseColor.rgb*=0.95+v16Strata*.10;`);
+};
+terrainMaterial.customProgramCacheKey=()=> 'skycontract-terrain-v17-photo-backdrop';
 const terrain=new THREE.Mesh(terrainGeo,terrainMaterial);
 terrain.position.y=-110;
 terrain.receiveShadow=true;
 scene.add(terrain);
 
-// V12: Himalayan peaks and foothills are generated as part of the same continuous
+// V17: photographic Himalayan massif layered behind the live 3D terrain.
+// The image is alpha-faded at its lower edge so procedural foothills blend into it.
+let alpineBackdrop=null;
+if(areaId==='himalaya'){
+ const backdropTexture=new THREE.TextureLoader().load('./assets/himalayan-backdrop.png');
+ backdropTexture.colorSpace=THREE.SRGBColorSpace;
+ backdropTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const backdropMaterial=new THREE.MeshBasicMaterial({
+  map:backdropTexture,transparent:true,opacity:.94,depthWrite:false,
+  side:THREE.DoubleSide,toneMapped:false
+ });
+ const backdropGeometry=new THREE.PlaneGeometry(31000,22180);
+ alpineBackdrop=new THREE.Mesh(backdropGeometry,backdropMaterial);
+ alpineBackdrop.frustumCulled=false;
+ alpineBackdrop.renderOrder=1;
+ scene.add(alpineBackdrop);
+}
+
+// V17: Himalayan peaks and foothills are generated as part of the same continuous
 // terrain heightfield. There is intentionally no flat photographic mountain plane.
 
-// V12 vegetation: deterministic natural clusters. Himalayan/forest biomes use
+// V17 vegetation: deterministic natural clusters. Himalayan/forest biomes use
 // layered conifers; coastal/desert biomes use lower rounded vegetation.
 let randomState=0x51c0ffee;
 function random01(){randomState=(randomState*1664525+1013904223)>>>0;return randomState/4294967296;}
@@ -244,6 +346,33 @@ while(placedTrees<treeCount&&attempts<treeCount*14){
 }
 trunks.count=placedTrees;trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
 for(const layer of canopyMeshes){layer.mesh.count=placedTrees;layer.mesh.instanceMatrix.needsUpdate=true;}
+
+// V17: scattered alpine boulders and exposed rock clusters. These are placed
+// only on elevated Himalayan slopes, leaving the central flight corridor clear.
+if(areaId==='himalaya'){
+ const rockCount=520;
+ const rockGeo=new THREE.IcosahedronGeometry(1,2);
+ const rockMat=new THREE.MeshStandardMaterial({color:0x858780,roughness:1,flatShading:true});
+ const rocks=new THREE.InstancedMesh(rockGeo,rockMat,rockCount);
+ rocks.castShadow=true;rocks.receiveShadow=true;
+ let count=0,tries=0;
+ while(count<rockCount&&tries<rockCount*18){
+  tries++;
+  const x=(random01()*2-1)*7600;
+  const z=-500-random01()*13200;
+  const h=terrainHeight(x,z)-110;
+  const slope=1-Math.max(0,Math.min(1,1-Math.abs(fbm2(x*.0007,z*.0007))*.55));
+  const inValley=Math.exp(-Math.pow(x/2500,2));
+  if(h<560||h>2900||inValley>.42||random01()>.62)continue;
+  const size=20+random01()*58;
+  dummy.position.set(x,h+size*.20,z);
+  dummy.scale.set(size*(.75+random01()*.85),size*(.48+random01()*.72),size*(.75+random01()*.9));
+  dummy.rotation.set(random01()*.5,random01()*Math.PI,random01()*.5);
+  dummy.updateMatrix();rocks.setMatrixAt(count,dummy.matrix);
+  const shade=.78+random01()*.34;rocks.setColorAt(count,new THREE.Color(shade,shade*.99,shade*.94));count++;
+ }
+ rocks.count=count;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;scene.add(rocks);
+}
 
 // Detailed procedural Tejas-inspired delta-wing aircraft model.
 const jet=new THREE.Group();
@@ -314,11 +443,11 @@ jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh
 
 // Layered cloud banks made from soft overlapping ellipsoids.
 const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f6f8,roughness:1,transparent:true,opacity:.9,flatShading:false});
-for(let c=0;c<7;c++){
+for(let c=0;c<9;c++){
  const cloud=new THREE.Group();
  const cx=(Math.sin(c*19.17)*.5+.5)*15000-7500;
  const cy=1450+(Math.sin(c*7.31)*.5+.5)*2200;
- const cz=-2200-(c%7)*1450;
+ const cz=-1800-(c%9)*1320;
  const puffCount=3+(c%2);
  for(let puff=0;puff<puffCount;puff++){
   const seed=Math.sin((c+3)*(puff+5));
@@ -332,6 +461,18 @@ for(let c=0;c<7;c++){
 }
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(170,20,16),new THREE.MeshBasicMaterial({color:0xfff0c2}));
 sunDisc.position.set(-3600,3300,-9000);scene.add(sunDisc);
+// V17: faint broad cloud-shadow pools add scale and light variation to the valley.
+if(areaId==='himalaya'||areaId==='forest'){
+ const shadowMat=new THREE.MeshBasicMaterial({color:0x203a2c,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide});
+ for(let i=0;i<9;i++){
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,32),shadowMat);
+  const x=Math.sin(i*17.13)*5600,z=-900-(i*1370);
+  const y=terrainHeight(x,z)-106;
+  shadow.rotation.x=-Math.PI/2;shadow.position.set(x,y,z);
+  shadow.scale.set(450+((i*97)%430),180+((i*61)%150),1);
+  scene.add(shadow);
+ }
+}
 let throttle=65,paused=false,fuel=100,speed=180,alt=1200,heading=0,pitch=0,roll=0;
 const keys=new Set(),slider=document.getElementById('throttle');
 slider.addEventListener('input',()=>{throttle=Number(slider.value);document.getElementById('throttle-value').textContent=throttle+'%';});
@@ -377,6 +518,11 @@ function animate(now){
   jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
   const offset=new THREE.Vector3(0,145,350).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
   camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+110,jet.position.z-125);
+  if(alpineBackdrop){
+   const h=heading*Math.PI/180,backdropDistance=15000;
+   alpineBackdrop.position.set(jet.position.x+Math.sin(h)*backdropDistance,jet.position.y-1050,jet.position.z-Math.cos(h)*backdropDistance);
+   alpineBackdrop.rotation.y=h;
+  }
   document.getElementById('speed').textContent=Math.round(speed)+' KTS';
   document.getElementById('altitude').textContent=Math.round(alt)+' M';
   document.getElementById('fuel').textContent=Math.round(fuel)+'%';
