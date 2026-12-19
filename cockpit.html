@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SkyContract V20 | Enhanced Tejas and Pilot Cockpit</title>
+<title>SkyContract V21 | Redesigned Tejas and Pilot Cockpit</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}@media(min-width:651px){#bottom button[data-hold]{display:none}}@media(max-width:650px){#bottom{gap:6px}#bottom button[data-hold]{display:inline-block}}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#mouse-hint{display:none}#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#area-select{max-width:116px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
@@ -374,147 +374,172 @@ if(areaId==='himalaya'){
  rocks.count=count;rocks.instanceMatrix.needsUpdate=true;if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;scene.add(rocks);
 }
 
-// Detailed procedural Tejas-inspired delta-wing aircraft model.
+// V21 redesigned enhanced Tejas-inspired aircraft.
+// The exterior is rebuilt as a continuous tapered fuselage, a properly swept
+// delta wing with thickness, a narrow swept fin, and a smooth tandem canopy.
 const jet=new THREE.Group();
-const airframe=new THREE.MeshStandardMaterial({color:0xb8c4ca,metalness:.48,roughness:.34});
-const edgeMat=new THREE.MeshStandardMaterial({color:0x536575,metalness:.5,roughness:.48});
-const canopyMat=new THREE.MeshPhysicalMaterial({color:0x24728b,metalness:.28,roughness:.12,transparent:true,opacity:.38,depthWrite:false,clearcoat:1,clearcoatRoughness:.06});
-const darkMat=new THREE.MeshStandardMaterial({color:0x172536,metalness:.55,roughness:.55});
-
-// Main fuselage: tapered nose points in the direction of travel (-Z).
-const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(2.8,8.2,118,16,1),airframe);
-fuselage.rotation.x=-Math.PI/2;fuselage.position.z=0;jet.add(fuselage);
-const nose=new THREE.Mesh(new THREE.ConeGeometry(2.9,36,16),airframe);
-nose.rotation.x=-Math.PI/2;nose.position.z=-75;jet.add(nose);
-
-// Broad cranked delta wing, shaped as a single clean surface.
-const wingShape=new THREE.Shape();
-wingShape.moveTo(0,62);wingShape.lineTo(76,-24);wingShape.lineTo(66,-39);
-wingShape.lineTo(0,-13);wingShape.lineTo(-66,-39);wingShape.lineTo(-76,-24);wingShape.closePath();
-const delta=new THREE.Mesh(new THREE.ShapeGeometry(wingShape),airframe);
-delta.rotation.x=-Math.PI/2;delta.position.y=-2;jet.add(delta);
-
-// Rear horizontal stabilizer and single vertical fin.
-const tailShape=new THREE.Shape();
-tailShape.moveTo(0,20);tailShape.lineTo(36,-13);tailShape.lineTo(29,-24);
-tailShape.lineTo(0,-14);tailShape.lineTo(-29,-24);tailShape.lineTo(-36,-13);tailShape.closePath();
-const tailplane=new THREE.Mesh(new THREE.ShapeGeometry(tailShape),edgeMat);
-tailplane.rotation.x=-Math.PI/2;tailplane.position.set(0,2,39);jet.add(tailplane);
-const finShape=new THREE.Shape();finShape.moveTo(0,4);finShape.lineTo(0,43);finShape.lineTo(18,15);finShape.lineTo(14,0);finShape.closePath();
-const fin=new THREE.Mesh(new THREE.ShapeGeometry(finShape),edgeMat);fin.position.set(0,0,31);jet.add(fin);
-
-// Canopy, cockpit rim and rear engine exhaust.
-const canopy=new THREE.Mesh(new THREE.SphereGeometry(11,20,12),canopyMat);
-canopy.scale.set(.78,.48,1.55);canopy.position.set(0,8,-22);jet.add(canopy);
-const canopyRim=new THREE.Mesh(new THREE.TorusGeometry(8.2,.8,8,24),edgeMat);
-canopyRim.scale.set(1,.65,1.65);canopyRim.position.set(0,7,-22);jet.add(canopyRim);
-const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(5.5,7.5,13,16),darkMat);
-exhaust.rotation.x=Math.PI/2;exhaust.position.z=61;jet.add(exhaust);
-const exhaustGlow=new THREE.Mesh(new THREE.CircleGeometry(4.5,16),new THREE.MeshBasicMaterial({color:0x38bdf8}));
-exhaustGlow.position.set(0,0,68);jet.add(exhaustGlow);
-
-// Small wing-root details and navigation lights.
-for(const side of [-1,1]){
- const rootFairing=new THREE.Mesh(new THREE.BoxGeometry(5,2,36),edgeMat);
- rootFairing.position.set(side*17,-1,-4);jet.add(rootFairing);
- const light=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,8),new THREE.MeshBasicMaterial({color:side<0?0xef4444:0x22c55e}));
- light.position.set(side*69,0,-25);jet.add(light);
-}
-// Aircraft detail pass: intake lips, undercarriage, panel seams and nose sensor.
-const intakeMat=new THREE.MeshStandardMaterial({color:0x263541,metalness:.45,roughness:.62});
-for(const side of [-1,1]){
- const intake=new THREE.Mesh(new THREE.CylinderGeometry(5.2,4.1,19,16),intakeMat);
- intake.rotation.x=Math.PI/2;intake.position.set(side*13,-1,18);jet.add(intake);
- const intakeLip=new THREE.Mesh(new THREE.TorusGeometry(5.1,.85,8,24),edgeMat);
- intakeLip.position.set(side*13,-1,9.5);jet.add(intakeLip);
- const gearStrut=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.1,18,8),darkMat);
- gearStrut.position.set(side*21,-13,27);jet.add(gearStrut);
- const wheel=new THREE.Mesh(new THREE.CylinderGeometry(4.1,4.1,2.5,12),darkMat);
- wheel.rotation.z=Math.PI/2;wheel.position.set(side*21,-22,27);jet.add(wheel);
- const panelLine=new THREE.Mesh(new THREE.BoxGeometry(.7,.28,29),edgeMat);
- panelLine.position.set(side*39,.8,-12);jet.add(panelLine);
- const wingTip=new THREE.Mesh(new THREE.BoxGeometry(3,7,15),airframe);
- wingTip.position.set(side*70,1,-28);jet.add(wingTip);
-}
-const noseSensor=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8),new THREE.MeshStandardMaterial({color:0x263e50,metalness:.7,roughness:.25}));
-noseSensor.position.set(0,1,-91);jet.add(noseSensor);
-const spine=new THREE.Mesh(new THREE.BoxGeometry(7,3,42),edgeMat);spine.position.set(0,6,5);jet.add(spine);
-
-
-// V20 enhanced exterior pass: cockpit framing, wing markings, access panels,
-// aerodynamic fairings, exhaust rings and a visible seated pilot.
+const airframe=new THREE.MeshStandardMaterial({color:0xbfcbd1,metalness:.52,roughness:.29});
+const airframeTop=new THREE.MeshStandardMaterial({color:0xd6dfe3,metalness:.43,roughness:.31});
+const darkMat=new THREE.MeshStandardMaterial({color:0x172735,metalness:.62,roughness:.42});
+const edgeMat=new THREE.MeshStandardMaterial({color:0x536878,metalness:.55,roughness:.38});
+const canopyMat=new THREE.MeshPhysicalMaterial({color:0x1d6078,metalness:.24,roughness:.1,transparent:true,opacity:.32,depthWrite:false,clearcoat:1,clearcoatRoughness:.04,side:THREE.DoubleSide});
 const liveryDark=new THREE.MeshStandardMaterial({color:0x263b4c,metalness:.55,roughness:.4});
-const liveryLight=new THREE.MeshStandardMaterial({color:0xdce5e8,metalness:.35,roughness:.45});
 const roundelBlue=new THREE.MeshBasicMaterial({color:0x173d73});
 const roundelWhite=new THREE.MeshBasicMaterial({color:0xf2f6f7});
 const roundelAmber=new THREE.MeshBasicMaterial({color:0xe58b32});
-const pilotSuit=new THREE.MeshStandardMaterial({color:0x263d42,roughness:.86});
-const pilotHarness=new THREE.MeshStandardMaterial({color:0x171f26,roughness:.8});
-const pilotHelmet=new THREE.MeshStandardMaterial({color:0xd8e0e2,metalness:.22,roughness:.28});
-const pilotVisor=new THREE.MeshPhysicalMaterial({color:0x071b2a,metalness:.65,roughness:.12,clearcoat:1});
-const pilotGlove=new THREE.MeshStandardMaterial({color:0x111c24,roughness:.82});
 
-// Canopy arch rails and windscreen sill.
+// Smooth elliptical fuselage loft, nose at -Z and exhaust at +Z.
+function makeFuselage(){
+ const stations=[
+  [-112,.45,.55],[-104,1.25,1.05],[-92,2.25,1.8],[-75,3.7,2.8],
+  [-52,5.1,3.9],[-25,6.2,4.65],[5,6.9,5.05],[30,6.7,4.9],
+  [49,5.9,4.45],[62,5.0,3.9],[70,4.25,3.35]
+ ];
+ const radial=32,verts=[],indices=[];
+ for(const [z,rx,ry] of stations){
+  for(let j=0;j<=radial;j++){
+   const a=j/radial*Math.PI*2;
+   verts.push(Math.cos(a)*rx,Math.sin(a)*ry+1.2,z);
+  }
+ }
+ for(let i=0;i<stations.length-1;i++){
+  for(let j=0;j<radial;j++){
+   const a=i*(radial+1)+j,b=a+radial+1;
+   indices.push(a,b,a+1,b,b+1,a+1);
+  }
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ g.setIndex(indices);g.computeVertexNormals();
+ const mesh=new THREE.Mesh(g,airframe);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+}
+jet.add(makeFuselage());
+
+// Bevelled, thick cranked-delta wing. Shape coordinates are plan-view.
+const wingShape=new THREE.Shape();
+wingShape.moveTo(0,47);
+wingShape.lineTo(76,-8);
+wingShape.lineTo(70,-29);
+wingShape.lineTo(0,-43);
+wingShape.lineTo(-70,-29);
+wingShape.lineTo(-76,-8);
+wingShape.closePath();
+const wingGeo=new THREE.ExtrudeGeometry(wingShape,{depth:2.8,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:1.15,bevelThickness:.85,curveSegments:4});
+wingGeo.rotateX(-Math.PI/2);
+const deltaWing=new THREE.Mesh(wingGeo,airframeTop);
+deltaWing.position.y=-1.4;deltaWing.castShadow=true;deltaWing.receiveShadow=true;jet.add(deltaWing);
+
+// Small horizontal tailplanes with a swept trailing edge.
+const tailShape=new THREE.Shape();
+tailShape.moveTo(0,16);tailShape.lineTo(31,-7);tailShape.lineTo(27,-18);
+tailShape.lineTo(0,-11);tailShape.lineTo(-27,-18);tailShape.lineTo(-31,-7);tailShape.closePath();
+const tailGeo=new THREE.ExtrudeGeometry(tailShape,{depth:2,bevelEnabled:true,bevelSegments:2,bevelSize:.6,bevelThickness:.5});
+tailGeo.rotateX(-Math.PI/2);
+const tailplane=new THREE.Mesh(tailGeo,edgeMat);
+tailplane.position.set(0,1.3,43);tailplane.castShadow=true;jet.add(tailplane);
+
+// Narrow swept single vertical fin; a slim extruded airfoil, not a broad slab.
+const finShape=new THREE.Shape();
+finShape.moveTo(-5,0);finShape.lineTo(-2,37);finShape.lineTo(13,49);
+finShape.lineTo(18,45);finShape.lineTo(11,8);finShape.closePath();
+const finGeo=new THREE.ExtrudeGeometry(finShape,{depth:3.2,bevelEnabled:true,bevelSegments:3,bevelSize:.7,bevelThickness:.6});
+const fin=new THREE.Mesh(finGeo,airframe);
+fin.position.set(0,2,31);fin.castShadow=true;fin.receiveShadow=true;jet.add(fin);
+const finCap=new THREE.Mesh(new THREE.BoxGeometry(3.5,3,9),liveryDark);
+finCap.position.set(7,46,38);jet.add(finCap);
+
+// Smooth, elongated canopy with a fine metallic sill and central bow.
+const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),canopyMat);
+canopy.scale.set(6.4,5.1,18.5);canopy.position.set(0,7.1,-29);jet.add(canopy);
+const canopySill=new THREE.Mesh(new THREE.TorusGeometry(1,.42,10,48),edgeMat);
+canopySill.scale.set(6.6,5.25,18.7);canopySill.position.set(0,7,-29);jet.add(canopySill);
+const canopyBow=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,10.4,10),edgeMat);
+canopyBow.position.set(0,11.4,-29);jet.add(canopyBow);
+
+// Intake shoulders and recessed dark intakes blended into the fuselage.
+const intakeMat=new THREE.MeshStandardMaterial({color:0x101b24,metalness:.38,roughness:.62});
 for(const side of [-1,1]){
- const rail=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,78,8),liveryDark);
- rail.rotation.x=Math.PI/2;rail.position.set(side*8.8,9.2,-24);jet.add(rail);
- const shoulderFairing=new THREE.Mesh(new THREE.BoxGeometry(8,3,44),liveryLight);
- shoulderFairing.position.set(side*12,-1,-6);jet.add(shoulderFairing);
- const flapLine=new THREE.Mesh(new THREE.BoxGeometry(25,.35,.55),liveryDark);
- flapLine.position.set(side*43,.25,-20);flapLine.rotation.y=side*.18;jet.add(flapLine);
- const wingRoundelOuter=new THREE.Mesh(new THREE.CircleGeometry(7.1,32),roundelBlue);
- wingRoundelOuter.rotation.x=-Math.PI/2;wingRoundelOuter.position.set(side*43,.45,-3);jet.add(wingRoundelOuter);
- const wingRoundelWhite=new THREE.Mesh(new THREE.CircleGeometry(4.7,32),roundelWhite);
- wingRoundelWhite.rotation.x=-Math.PI/2;wingRoundelWhite.position.set(side*43,.49,-3);jet.add(wingRoundelWhite);
- const wingRoundelInner=new THREE.Mesh(new THREE.CircleGeometry(2.25,32),roundelAmber);
- wingRoundelInner.rotation.x=-Math.PI/2;wingRoundelInner.position.set(side*43,.53,-3);jet.add(wingRoundelInner);
+ const shoulder=new THREE.Mesh(new THREE.CapsuleGeometry(3.2,23,5,12),airframe);
+ shoulder.rotation.x=Math.PI/2;shoulder.position.set(side*9.8,-1,15);jet.add(shoulder);
+ const intake=new THREE.Mesh(new THREE.CylinderGeometry(3.6,4.4,4,20),intakeMat);
+ intake.rotation.x=Math.PI/2;intake.position.set(side*12,-1,21);jet.add(intake);
+ const intakeRim=new THREE.Mesh(new THREE.TorusGeometry(3.7,.55,8,24),edgeMat);
+ intakeRim.position.set(side*12,-1,18.7);jet.add(intakeRim);
 }
-// Nose pitot probe and small chin sensor.
-const pitot=new THREE.Mesh(new THREE.CylinderGeometry(.45,.8,19,8),liveryLight);
-pitot.rotation.x=Math.PI/2;pitot.position.set(0,-.2,-105);jet.add(pitot);
-const chinSensor=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),canopyMat);
-chinSensor.scale.set(1,.65,1.2);chinSensor.position.set(0,-5,-73);jet.add(chinSensor);
-// Rear nozzle lip and segmented metallic petals.
-const nozzleLip=new THREE.Mesh(new THREE.TorusGeometry(6.3,.95,10,32),liveryLight);
-nozzleLip.position.set(0,0,67);jet.add(nozzleLip);
-for(let i=0;i<12;i++){
- const a=i*Math.PI/6;
- const petal=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,8),liveryDark);
- petal.position.set(Math.cos(a)*5.8,Math.sin(a)*5.8,61);
- petal.rotation.z=a;jet.add(petal);
-}
-// Two small ventral strakes add depth to the lower rear fuselage.
+
+// Single central engine nozzle with layered metallic petals and restrained glow.
+const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(4.5,5.6,12,24),darkMat);
+exhaust.rotation.x=Math.PI/2;exhaust.position.set(0,1.2,66);jet.add(exhaust);
+const nozzleLip=new THREE.Mesh(new THREE.TorusGeometry(5.1,.7,10,40),airframeTop);
+nozzleLip.position.set(0,1.2,72);jet.add(nozzleLip);
+const exhaustGlow=new THREE.Mesh(new THREE.CircleGeometry(3.6,32),new THREE.MeshBasicMaterial({color:0x4cc9f0}));
+exhaustGlow.position.set(0,1.2,72.2);jet.add(exhaustGlow);
+
+// Accurate-looking small landing gear and wheels.
 for(const side of [-1,1]){
- const strake=new THREE.Mesh(new THREE.BoxGeometry(2.2,10,22),edgeMat);
- strake.position.set(side*7,-7,42);strake.rotation.x=-.12;jet.add(strake);
+ const strut=new THREE.Mesh(new THREE.CylinderGeometry(.65,.9,13,10),darkMat);
+ strut.position.set(side*20,-11,27);jet.add(strut);
+ const wheel=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,2.1,16),darkMat);
+ wheel.rotation.z=Math.PI/2;wheel.position.set(side*20,-18,27);jet.add(wheel);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,2.3,12),edgeMat);
+ hub.rotation.z=Math.PI/2;hub.position.set(side*20,-18,27);jet.add(hub);
 }
-// Seated pilot visible through the tinted canopy.
+const noseGear=new THREE.Mesh(new THREE.CylinderGeometry(.55,.75,12,10),darkMat);
+noseGear.position.set(0,-10,-64);jet.add(noseGear);
+const noseWheel=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,1.8,14),darkMat);
+noseWheel.rotation.z=Math.PI/2;noseWheel.position.set(0,-16,-64);jet.add(noseWheel);
+
+// Fine panel lines, wing navigation lights and subtle Indian roundels.
+for(const side of [-1,1]){
+ const seam=new THREE.Mesh(new THREE.BoxGeometry(.32,.22,27),edgeMat);
+ seam.position.set(side*38,.9,-5);seam.rotation.y=side*.2;jet.add(seam);
+ const navLight=new THREE.Mesh(new THREE.SphereGeometry(1.45,12,10),new THREE.MeshBasicMaterial({color:side<0?0xef4444:0x22c55e}));
+ navLight.position.set(side*68,-.1,-7);jet.add(navLight);
+ const outer=new THREE.Mesh(new THREE.CircleGeometry(4.5,32),roundelBlue);
+ outer.rotation.x=-Math.PI/2;outer.position.set(side*42,1.2,-1);jet.add(outer);
+ const white=new THREE.Mesh(new THREE.CircleGeometry(3,32),roundelWhite);
+ white.rotation.x=-Math.PI/2;white.position.set(side*42,1.24,-1);jet.add(white);
+ const amber=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),roundelAmber);
+ amber.rotation.x=-Math.PI/2;amber.position.set(side*42,1.28,-1);jet.add(amber);
+}
+
+// Pilot and ejection seat are visible through the canopy in chase view.
 const pilot=new THREE.Group();
-const seatBack=new THREE.Mesh(new THREE.BoxGeometry(14,29,7),liveryDark);
-seatBack.position.set(0,2,-9);pilot.add(seatBack);
-const seatHeadrest=new THREE.Mesh(new THREE.BoxGeometry(13,10,7),edgeMat);
-seatHeadrest.position.set(0,19,-10);pilot.add(seatHeadrest);
-const pilotTorso=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),pilotSuit);
-pilotTorso.scale.set(7.1,10.5,6.2);pilotTorso.position.set(0,2,-20);pilot.add(pilotTorso);
-const pilotChestHarness=new THREE.Mesh(new THREE.BoxGeometry(11,2,1.5),pilotHarness);
-pilotChestHarness.position.set(0,6,-25.2);pilot.add(pilotChestHarness);
+const pilotSuit=new THREE.MeshStandardMaterial({color:0x344b4a,roughness:.88});
+const pilotHarness=new THREE.MeshStandardMaterial({color:0x18232b,roughness:.8});
+const pilotHelmet=new THREE.MeshStandardMaterial({color:0xd4dcdf,metalness:.24,roughness:.28});
+const pilotVisor=new THREE.MeshPhysicalMaterial({color:0x071b2a,metalness:.7,roughness:.1,clearcoat:1});
+const seat=new THREE.Mesh(new THREE.BoxGeometry(11,27,5),darkMat);
+seat.position.set(0,1,-15);pilot.add(seat);
+const torso=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),pilotSuit);
+torso.scale.set(5.2,8.2,5.2);torso.position.set(0,0,-25);pilot.add(torso);
+const harness=new THREE.Mesh(new THREE.BoxGeometry(8.5,1.6,1),pilotHarness);
+harness.position.set(0,3,-29.5);pilot.add(harness);
 for(const side of [-1,1]){
- const shoulder=new THREE.Mesh(new THREE.SphereGeometry(4.4,12,10),pilotSuit);
- shoulder.scale.set(1.15,.9,1.1);shoulder.position.set(side*7,7,-20);pilot.add(shoulder);
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(2.7,3.2,13,10),pilotSuit);
- arm.rotation.z=side*.42;arm.rotation.x=-.2;arm.position.set(side*9,0,-23);pilot.add(arm);
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(3.1,14,12),pilotSuit);
+ shoulder.position.set(side*5,4,-24);pilot.add(shoulder);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,12),pilotSuit);
+ arm.rotation.z=side*.48;arm.rotation.x=-.25;arm.position.set(side*7,-1,-28);pilot.add(arm);
+ const glove=new THREE.Mesh(new THREE.SphereGeometry(2.1,12,10),pilotHarness);
+ glove.position.set(side*8,-5,-33);pilot.add(glove);
 }
-const helmet=new THREE.Mesh(new THREE.SphereGeometry(6.4,20,16),pilotHelmet);
-helmet.scale.set(1,1.05,1.02);helmet.position.set(0,14,-22);pilot.add(helmet);
-const visor=new THREE.Mesh(new THREE.SphereGeometry(5.8,20,12,0,Math.PI*2,0,Math.PI*.55),pilotVisor);
-visor.scale.set(1.02,.68,.38);visor.position.set(0,15.2,-27.1);pilot.add(visor);
-const oxygenMask=new THREE.Mesh(new THREE.BoxGeometry(5.5,4.5,3.4),pilotHarness);
-oxygenMask.position.set(0,10.6,-27.1);pilot.add(oxygenMask);
-const helmetStripe=new THREE.Mesh(new THREE.BoxGeometry(1.4,9,.6),roundelAmber);
-helmetStripe.position.set(0,18.2,-27.5);pilot.add(helmetStripe);
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(5.1,24,18),pilotHelmet);
+helmet.position.set(0,10,-26);pilot.add(helmet);
+const visor=new THREE.Mesh(new THREE.SphereGeometry(4.75,24,16,0,Math.PI*2,0,Math.PI*.55),pilotVisor);
+visor.scale.set(1.02,.7,.42);visor.position.set(0,10.7,-29.9);pilot.add(visor);
+const mask=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.2,2.2),pilotHarness);
+mask.position.set(0,6.7,-29.8);pilot.add(mask);
 pilot.position.set(0,0,0);jet.add(pilot);
 
-jet.scale.setScalar(1.12);jet.position.set(0,900,0);jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(jet);
+// Refined nose probe and top spine.
+const pitot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.5,14,8),airframeTop);
+pitot.rotation.x=Math.PI/2;pitot.position.set(0,1.1,-113);jet.add(pitot);
+const spine=new THREE.Mesh(new THREE.CapsuleGeometry(1.7,28,4,10),edgeMat);
+spine.rotation.x=Math.PI/2;spine.position.set(0,6,8);jet.add(spine);
+
+jet.scale.setScalar(1.12);jet.position.set(0,900,0);
+jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+scene.add(jet);
 
 // V18: a lightweight interactive cockpit interior. It is a separate visual
 // assembly so the existing external aircraft model and flight physics remain intact.
