@@ -5,9 +5,7 @@ const SUPABASE_URL = ['https:/', 'twulqmeovfqhnzcrouvs.supabase.co'].join('/');
 const SUPABASE_KEY = 'sb_publishable_amPB8TB-sa8tjt1aTcf9iQ_5JGrWxob';
 
 
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-});
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentPilot = null;
 let gameRules = {};
@@ -16,42 +14,19 @@ let gameRules = {};
 fetch(['https:/', 'skycontract-server.onrender.com', 'health'].join('/')).catch(() => {});
 
 async function checkSession() {
-  try {
-    const { data: { session }, error } = await sb.auth.getSession();
-    if (error) throw error;
-    if (session) await initDashboard(session.user);
-  } catch (error) {
-    console.error('Session check failed:', error);
-    const message = document.getElementById('auth-msg');
-    if (message) message.innerText = 'Could not restore your session. Please sign in again.';
-  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) initDashboard(session.user);
 }
 checkSession();
 
 async function login() {
-  const email = document.getElementById('email').value.trim();
+  const email = document.getElementById('email').value;
   const password = document.getElementById('password').value;
-  const message = document.getElementById('auth-msg');
-  const button = document.querySelector('#auth-screen button[onclick="window.login()"]');
-  if (!email || !password) {
-    message.innerText = 'Enter your pilot email and password.';
-    return;
-  }
-  message.innerText = 'Signing in...';
-  if (button) button.disabled = true;
-  try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    await initDashboard(data.user);
-  } catch (error) {
-    console.error('Pilot sign-in failed:', error);
-    message.innerText = error?.message || 'Sign-in failed. Check your connection and try again.';
-  } finally {
-    if (button) button.disabled = false;
-  }
+  document.getElementById('auth-msg').innerText = 'Signing in...';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) return (document.getElementById('auth-msg').innerText = error.message);
+  initDashboard(data.user);
 }
-
-window.login = login;
 
 async function signup() {
   const email = document.getElementById('email').value;
@@ -178,26 +153,79 @@ async function simulateDestroy(instanceId) {
   await refreshAllData();
 }
 
+function createMissionSeed() {
+  const bytes = new Uint8Array(6);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return 'SEED-' + Array.from(bytes, b => (b % 36).toString(36)).join('').toUpperCase();
+}
+
+function launchMission({ title, seed, mode = 'operation', reward = 0 }) {
+  const params = new URLSearchParams({
+    mission: title || 'Canyon Ghost',
+    seed: seed || createMissionSeed(),
+    mode,
+    reward: String(reward || 0)
+  });
+  window.location.assign(`cockpit.html?${params.toString()}`);
+}
+
+function launchMissionEncoded(button) {
+  launchMission({
+    title: decodeURIComponent(button.dataset.title || 'Critical Operation'),
+    seed: button.dataset.seed || createMissionSeed(),
+    mode: 'operation',
+    reward: Number(button.dataset.reward || 0)
+  });
+}
+
+function launchFreeStarterMission() {
+  if (!currentUser || !currentPilot) {
+    alert('Please sign in before launching a mission.');
+    return;
+  }
+  launchMission({
+    title: 'Free Starter Mission',
+    seed: createMissionSeed(),
+    mode: 'starter',
+    reward: 0
+  });
+}
+
 function renderOperations(ops) {
   const starterSlot = document.getElementById('starter-mission-slot');
-  starterSlot.innerHTML = currentPilot.free_starter_mission_used
-    ? `<span class="badge">Free Starter Mission Claimed</span>`
-    : `<button class="btn-green" onclick="alert('Launching Free Preconfigured Starter Sortie with Dynamic Seed!')">Launch Free Starter Mission</button>`;
+  if (starterSlot) {
+    starterSlot.innerHTML = currentPilot?.free_starter_mission_used
+      ? `<span class="badge">Free Starter Mission Claimed</span>`
+      : `<button class="btn-green" onclick="launchFreeStarterMission()">Launch Free Starter Mission</button>`;
+  }
 
   const grid = document.getElementById('ops-grid');
-  grid.innerHTML = ops.map(op => {
-    const uniqueSeed = 'SEED-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  if (!grid) return;
+  if (!ops.length) {
+    grid.innerHTML = '<p style="font-size:13px;color:#94a3b8;">No critical operations are currently configured.</p>';
+    return;
+  }
+
+  grid.innerHTML = ops.map((op, index) => {
+    const seed = createMissionSeed();
+    const safeTitle = String(op.title || `Critical Operation ${index + 1}`);
+    const safeDescription = String(op.description || '');
+    const safeId = String(op.id || '');
     return `
       <div class="card">
         <div style="display:flex;justify-content:space-between;font-size:12px;color:#fbbf24;font-weight:700;margin-bottom:4px;">
-          <span>${op.reward_multiplier}x REWARD</span>
-          <span>${Math.round(op.duration_sec / 60)} MIN</span>
+          <span>${Number(op.reward_multiplier || 1)}x REWARD</span>
+          <span>${Math.round(Number(op.duration_sec || 0) / 60)} MIN</span>
         </div>
-        <h3 style="margin:4px 0;">${op.title}</h3>
-        <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">${op.description}</p>
-        <div style="font-size:11px;font-family:monospace;color:#22d3ee;margin-bottom:12px;">Next Dynamic Seed: ${uniqueSeed}</div>
-        <button class="btn-cyan" style="width:100%;" onclick="alert('Mission initialized with ${uniqueSeed}! Enemy radar & swarm positions randomized.')">
-          Deploy Sortie (${op.base_reward_cr} CR Base)
+        <h3 style="margin:4px 0;">${safeTitle}</h3>
+        <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">${safeDescription}</p>
+        <div style="font-size:11px;font-family:monospace;color:#22d3ee;margin-bottom:12px;">Mission Seed: ${seed}</div>
+        <button class="btn-cyan" style="width:100%;" onclick="launchMissionEncoded(this)" data-title="${encodeURIComponent(safeTitle)}" data-seed="${seed}" data-reward="${Number(op.base_reward_cr || 0)}">
+          Deploy Sortie (${Number(op.base_reward_cr || 0)} CR Base)
         </button>
       </div>
     `;
@@ -263,5 +291,8 @@ window.acquireItem = acquireItem;
 window.simulateDestroy = simulateDestroy;
 window.saveRule = saveRule;
 window.adminAddItem = adminAddItem;
+window.launchMission = launchMission;
+window.launchMissionEncoded = launchMissionEncoded;
+window.launchFreeStarterMission = launchFreeStarterMission;
 
 

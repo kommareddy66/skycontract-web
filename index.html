@@ -66,11 +66,11 @@
 
   <main id="auth-screen" class="auth-card">
     <h2>Pilot Authentication</h2>
-    <p style="font-size:12px;color:#94a3b8;text-align:center;margin-bottom:20px;">Sign in to access your Serialized Hangar, War Room &amp; Ghatak UCAVs</p>
+    <p style="font-size:12px;color:#94a3b8;text-align:center;margin-bottom:20px;">Sign in to access your Serialized Hangar, Armory &amp; War Room</p>
     <input id="email" type="email" placeholder="Pilot Email (e.g. nagi_kumma@yahoo.com)" />
     <input id="password" type="password" placeholder="Password" />
     <div style="display:flex;gap:10px;">
-      <button class="btn-cyan" style="flex:1" onclick="window.login()">Sign In</button>
+      <button class="btn-cyan" style="flex:1" onclick="login()">Sign In</button>
       <button class="btn-dark" style="flex:1" onclick="signup()">New Signup</button>
     </div>
     <p id="auth-msg" style="font-size:12px;text-align:center;color:#fbbf24;margin-top:12px;"></p>
@@ -94,7 +94,7 @@
 
     <div id="view-hangar" class="tab-view hidden">
       <h2 style="margin-bottom:4px">My Serialized Hangar &amp; Ordnance</h2>
-      <p style="font-size:12px;color:#94a3b8;margin-bottom:16px;">Once an aircraft or DRDO Ghatak UCAV is destroyed in combat, its serial unit locks permanently as UNAVAILABLE.</p>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:16px;">Once an aircraft or expendable asset is lost in a mission, its serial unit follows the configured hangar lifecycle.</p>
       <div id="hangar-grid" class="grid"></div>
     </div>
 
@@ -144,14 +144,6 @@
     </div>
   </section>
 
-  <script>
-    // Keep the inline Sign In button safe while the ES module is loading.
-    // app.js replaces this fallback with the real Supabase login function.
-    window.login = window.login || function () {
-      const message = document.getElementById('auth-msg');
-      if (message) message.textContent = 'Login system is still loading. Please refresh the page and try again.';
-    };
-  </script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
