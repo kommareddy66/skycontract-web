@@ -4,13 +4,16 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SkyContract | Mission Cockpit</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:130px;accent-color:#38bdf8}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:90px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;color:#dbeafe;font-family:Consolas,monospace}canvas.webgl{position:fixed;inset:0;display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{position:absolute;background:rgba(3,12,27,.78);border:1px solid rgba(56,189,248,.55);border-radius:8px;padding:9px 12px;backdrop-filter:blur(5px);font-size:12px;line-height:1.65}#top{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;white-space:nowrap}#telemetry{top:66px;left:12px;min-width:190px}#instructions{top:66px;right:12px;max-width:240px;text-align:right}#center{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border:1px solid rgba(125,211,252,.75);border-radius:50%}#center:after{content:'+';position:absolute;inset:0;display:grid;place-items:center;color:#bae6fd;font-size:20px}button{background:#082f49;color:#bae6fd;border:1px solid #38bdf8;border-radius:7px;padding:9px 13px;font-weight:700;cursor:pointer;pointer-events:auto}#bottom{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:auto}#throttle{width:110px;accent-color:#38bdf8}#bottom button[data-hold]{padding:8px 9px;touch-action:none;user-select:none}#status{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);color:#bae6fd;font-size:11px;text-shadow:0 1px 4px #000}#radar{position:absolute;left:14px;bottom:14px;width:112px;height:112px;border:1px solid #38bdf8;border-radius:50%;background:rgba(2,20,35,.75)}@media(max-width:650px){#top{width:calc(100% - 16px);justify-content:center;white-space:normal;font-size:10px;gap:6px}#instructions{display:none}#telemetry{top:62px;font-size:10px}#radar{width:86px;height:86px}#bottom{left:auto;right:10px;transform:none;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 115px)}#throttle{width:75px}#bottom button[data-hold]{padding:10px 8px;font-size:10px}}
 </style></head>
 <body><div id="hud">
 <div id="top" class="panel"><strong id="mission-title">MISSION</strong><span id="seed-tag">SEED: --</span><span>FLIGHT AREA: LOCAL</span><button onclick="location.href='index.html'">RETURN TO HANGAR</button></div>
 <div id="telemetry" class="panel"><div>JET: <strong>TEJAS Mk1A · #1001</strong></div><div>SPD: <strong id="speed">180 KTS</strong></div><div>ALT: <strong id="altitude">1,200 M</strong></div><div>THROTTLE: <strong id="throttle-value">65%</strong></div><div>FUEL: <strong id="fuel">100%</strong></div><div>HEADING: <strong id="heading">000°</strong></div></div>
-<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Pitch down<br>S / ↓ : Pitch up<br>A / ← : Roll left<br>D / → : Roll right<br>Q / E : Yaw<br>Shift : Afterburner<br>Slider: throttle</div><div id="center"></div><div id="status">MISSION AREA INITIALIZED</div><canvas id="radar" width="112" height="112"></canvas>
-<div id="bottom"><label for="throttle">THR</label><input id="throttle" type="range" min="20" max="100" value="65"><button id="pause">PAUSE</button></div></div>
+<div id="instructions" class="panel">FLIGHT CONTROLS<br>W / ↑ : Climb<br>S / ↓ : Descend<br>A / ← : Turn left<br>D / → : Turn right<br>Q / E : Roll<br>Shift : Afterburner<br>Hold touch controls below on mobile</div><div id="center"></div><div id="status">MISSION AREA INITIALIZED</div><canvas id="radar" width="112" height="112"></canvas>
+<div id="bottom">
+<label for="throttle">THR</label><input id="throttle" type="range" min="20" max="100" value="65">
+<button data-hold="left">◀ LEFT</button><button data-hold="up">▲ CLIMB</button><button data-hold="down">▼ DESCEND</button><button data-hold="right">RIGHT ▶</button>
+<button id="pause">PAUSE</button></div></div>
 <script type="module">
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
 const params=new URLSearchParams(location.search), mission=params.get('mission')||'Canyon Ghost', seed=params.get('seed')||'SEED-LOCAL';
@@ -22,8 +25,58 @@ const terrainGeo=new THREE.PlaneGeometry(16000,16000,150,150);terrainGeo.rotateX
 for(let r=0;r<3;r++){const ridge=new THREE.Group();for(let i=0;i<38;i++){const h=260+Math.abs(Math.sin(i*12.3+r)*520),m=new THREE.Mesh(new THREE.ConeGeometry(220+r*90,h,5),new THREE.MeshStandardMaterial({color:r===0?0x718b91:0x617a83,flatShading:true}));m.position.set((i-19)*390,h/2-50,-4200-r*900);ridge.add(m);}scene.add(ridge);}
 const jet=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x9caeb8,metalness:.55,roughness:.4}),wingMat=new THREE.MeshStandardMaterial({color:0x7c8d98,metalness:.45,roughness:.5});const body=new THREE.Mesh(new THREE.ConeGeometry(13,105,8),metal);body.rotation.x=-Math.PI/2;jet.add(body);const glass=new THREE.Mesh(new THREE.SphereGeometry(10,12,8),new THREE.MeshStandardMaterial({color:0x164e63,metalness:.6,roughness:.2}));glass.scale.set(.75,.5,1.7);glass.position.set(0,9,10);jet.add(glass);const wing=new THREE.Mesh(new THREE.BoxGeometry(150,3,35),wingMat);wing.position.z=-5;jet.add(wing);const tail=new THREE.Mesh(new THREE.BoxGeometry(52,2,20),wingMat);tail.position.z=-39;jet.add(tail);const fin=new THREE.Mesh(new THREE.BoxGeometry(3,28,28),wingMat);fin.position.set(0,14,-39);jet.add(fin);jet.position.set(0,900,0);scene.add(jet);
 const runway=new THREE.Mesh(new THREE.BoxGeometry(900,3,100),new THREE.MeshStandardMaterial({color:0x303b49}));runway.position.set(700,-58,-1500);scene.add(runway);for(let i=0;i<9;i++){const stripe=new THREE.Mesh(new THREE.BoxGeometry(7,1,28),new THREE.MeshBasicMaterial({color:0xe2e8f0}));stripe.position.set(700,-55,-1900+i*95);scene.add(stripe);}
-let throttle=65,paused=false,fuel=100,speed=180,alt=1200,heading=0,pitch=0,roll=0;const keys=new Set(),slider=document.getElementById('throttle');slider.addEventListener('input',()=>{throttle=+slider.value;document.getElementById('throttle-value').textContent=throttle+'%';});addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.currentTarget.textContent=paused?'RESUME':'PAUSE';document.getElementById('status').textContent=paused?'FLIGHT PAUSED':'MISSION AREA ACTIVE';});
-const rc=document.getElementById('radar').getContext('2d');rc.strokeStyle='rgba(56,189,248,.6)';rc.beginPath();rc.arc(56,56,48,0,Math.PI*2);rc.moveTo(8,56);rc.lineTo(104,56);rc.moveTo(56,8);rc.lineTo(56,104);rc.stroke();rc.fillStyle='#67e8f9';rc.beginPath();rc.arc(56,56,3,0,Math.PI*2);rc.fill();
-let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;if(!paused){const turn=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0),climb=(keys.has('w')||keys.has('arrowup')?1:0)+(keys.has('s')||keys.has('arrowdown')?-1:0),yaw=(keys.has('q')?-1:0)+(keys.has('e')?1:0),boost=keys.has('shift')?1.35:1;roll+=(turn*.8-roll)*Math.min(1,dt*3);pitch+=(climb*.35-pitch)*Math.min(1,dt*2);heading=(heading+yaw*24*dt+360)%360;speed+=(throttle*3.2*boost-speed)*dt*.45;alt=Math.max(120,Math.min(6500,alt+pitch*speed*.32*dt));fuel=Math.max(0,fuel-(.0015+throttle*.000035+(boost>1?.003:0))*dt*10);jet.rotation.set(pitch,heading*Math.PI/180,-roll);jet.position.y=alt-300;jet.position.x+=Math.sin(heading*Math.PI/180)*speed*.18*dt;jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.18*dt;const offset=new THREE.Vector3(0,95,260).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+10,jet.position.z-100);document.getElementById('speed').textContent=Math.round(speed)+' KTS';document.getElementById('altitude').textContent=Math.round(alt)+' M';document.getElementById('fuel').textContent=Math.round(fuel)+'%';document.getElementById('heading').textContent=String(Math.round(heading)).padStart(3,'0')+'°';if(fuel<20)document.getElementById('status').textContent='LOW FUEL — RETURN TO BASE';}renderer.render(scene,camera);}requestAnimationFrame(animate);
+let throttle=65,paused=false,fuel=100,speed=180,alt=1200,heading=0,pitch=0,roll=0;
+const keys=new Set(),slider=document.getElementById('throttle');
+slider.addEventListener('input',()=>{throttle=Number(slider.value);document.getElementById('throttle-value').textContent=throttle+'%';});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys.add(k);});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>keys.clear());
+document.querySelectorAll('[data-hold]').forEach(btn=>{
+ const key=btn.dataset.hold;
+ const down=e=>{e.preventDefault();keys.add(key);};
+ const up=e=>{e.preventDefault();keys.delete(key);};
+ btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);
+ btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
+});
+document.getElementById('pause').addEventListener('click',e=>{
+ paused=!paused;e.currentTarget.textContent=paused?'RESUME':'PAUSE';
+ document.getElementById('status').textContent=paused?'FLIGHT PAUSED':'MISSION AREA ACTIVE';
+});
+const rc=document.getElementById('radar').getContext('2d');
+rc.strokeStyle='rgba(56,189,248,.6)';rc.beginPath();rc.arc(56,56,48,0,Math.PI*2);
+rc.moveTo(8,56);rc.lineTo(104,56);rc.moveTo(56,8);rc.lineTo(56,104);rc.stroke();
+rc.fillStyle='#67e8f9';rc.beginPath();rc.arc(56,56,3,0,Math.PI*2);rc.fill();
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(!paused){
+  const left=keys.has('a')||keys.has('arrowleft')||keys.has('left');
+  const right=keys.has('d')||keys.has('arrowright')||keys.has('right');
+  const climb=keys.has('w')||keys.has('arrowup')||keys.has('up');
+  const descend=keys.has('s')||keys.has('arrowdown')||keys.has('down');
+  const rollInput=(keys.has('q')?-1:0)+(keys.has('e')?1:0);
+  const turnInput=(right?1:0)-(left?1:0),pitchInput=(climb?1:0)-(descend?1:0);
+  const boost=keys.has('shift')?1.35:1;
+  // Direct, clearly visible arcade flight response.
+  heading=(heading+turnInput*48*dt+360)%360;
+  pitch+=(pitchInput*.65-pitch)*Math.min(1,dt*4);
+  roll+=(turnInput*.55+rollInput*.35-roll)*Math.min(1,dt*5);
+  speed+=(Math.max(90,throttle*5.0*boost)-speed)*Math.min(1,dt*1.8);
+  alt=Math.max(120,Math.min(6500,alt+pitch*speed*.9*dt));
+  fuel=Math.max(0,fuel-(.0015+throttle*.000035+(boost>1?.003:0))*dt*10);
+  jet.rotation.set(-pitch,heading*Math.PI/180,-roll);
+  jet.position.y=alt-300;
+  jet.position.x+=Math.sin(heading*Math.PI/180)*speed*.55*dt;
+  jet.position.z-=Math.cos(heading*Math.PI/180)*speed*.55*dt;
+  const offset=new THREE.Vector3(0,95,260).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
+  camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+10,jet.position.z-100);
+  document.getElementById('speed').textContent=Math.round(speed)+' KTS';
+  document.getElementById('altitude').textContent=Math.round(alt)+' M';
+  document.getElementById('fuel').textContent=Math.round(fuel)+'%';
+  document.getElementById('heading').textContent=String(Math.round(heading)).padStart(3,'0')+'°';
+  if(fuel<20)document.getElementById('status').textContent='LOW FUEL — RETURN TO BASE';
+ }
+ renderer.render(scene,camera);
+};}requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script></body></html>
