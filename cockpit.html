@@ -87,7 +87,8 @@ function animate(now){
   if(fuel<20)document.getElementById('status').textContent='LOW FUEL — RETURN TO BASE';
  }
  renderer.render(scene,camera);
-};}requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 } catch (err) {
   console.error('SkyContract flight environment failed:', err);
