@@ -43,6 +43,7 @@ document.getElementById('load-area').addEventListener('click',()=>{
 });
 document.getElementById('mission-title').textContent='OP: '+mission.toUpperCase();
 document.getElementById('seed-tag').textContent='SEED: '+seed;
+const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
 const scene=new THREE.Scene();
 const areaVisuals={
  himalaya:{sky:0x9bc9e2,fog:0xb8cbd2,fogDensity:0.000047,treeCount:900},
@@ -540,6 +541,35 @@ spine.rotation.x=Math.PI/2;spine.position.set(0,6,8);jet.add(spine);
 jet.scale.setScalar(1.12);jet.position.set(0,900,0);
 jet.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 scene.add(jet);
+
+// V23: load the supplied external GLB aircraft for the chase-camera exterior.
+// The procedural airframe remains as a fallback if the GLB cannot be loaded.
+let suppliedAircraftLoaded=false;
+const suppliedAircraftRoot=new THREE.Group();
+const glbLoader=new GLTFLoader();
+glbLoader.load('./assets/3d-military-fighter-jet.glb', gltf=>{
+ const model=gltf.scene;
+ const bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3());
+ const center=bounds.getCenter(new THREE.Vector3());
+ // Normalize the supplied model to the simulator's aircraft scale and center it.
+ const longest=Math.max(size.x,size.y,size.z)||1;
+ model.position.sub(center);
+ model.scale.setScalar(224/longest);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ suppliedAircraftRoot.add(model);
+ jet.add(suppliedAircraftRoot);
+ // Hide the procedural exterior only after the real GLB has loaded successfully.
+ jet.children.forEach(child=>{
+  if(child!==suppliedAircraftRoot) child.visible=false;
+ });
+ suppliedAircraftRoot.visible=true;
+ suppliedAircraftLoaded=true;
+ document.getElementById('status').textContent='EXTERNAL GLB AIRCRAFT LOADED · '+areaNames[areaId].toUpperCase();
+}, undefined, err=>{
+ console.warn('Supplied GLB aircraft could not be loaded; using procedural fallback.',err);
+ document.getElementById('status').textContent='AIRCRAFT MODEL FALLBACK ACTIVE';
+});
 
 // V22: enhanced interactive cockpit interior. It is a separate visual
 // assembly so the existing external aircraft model and flight physics remain intact.
