@@ -826,10 +826,10 @@ function animate(now){
    cockpitRig.quaternion.copy(jet.quaternion);
    cockpitRig.scale.copy(jet.scale);
   }else{
-   // V24 chase framing: keep the camera behind and above the jet in its local flight frame.
-   // The longer follow distance keeps the full aircraft visible; the look target sits near its centre.
-   const chaseCameraLocal=new THREE.Vector3(0,215,560);
-   const chaseLookLocal=new THREE.Vector3(0,12,-55);
+   // V25 chase framing: closer follow distance and lower elevation make the full aircraft clearly visible.
+   // Local flight-frame tracking keeps the camera behind the jet during turns, climbs and dives.
+   const chaseCameraLocal=new THREE.Vector3(0,130,360);
+   const chaseLookLocal=new THREE.Vector3(0,18,-65);
    camera.position.copy(jet.localToWorld(chaseCameraLocal));
    const chaseLookTarget=jet.localToWorld(chaseLookLocal);
    camera.lookAt(chaseLookTarget);
