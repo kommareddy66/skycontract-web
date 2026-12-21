@@ -826,8 +826,13 @@ function animate(now){
    cockpitRig.quaternion.copy(jet.quaternion);
    cockpitRig.scale.copy(jet.scale);
   }else{
-   const offset=new THREE.Vector3(0,145,350).applyAxisAngle(new THREE.Vector3(0,1,0),heading*Math.PI/180);
-   camera.position.copy(jet.position).add(offset);camera.lookAt(jet.position.x,jet.position.y+110,jet.position.z-125);
+   // V24 chase framing: keep the camera behind and above the jet in its local flight frame.
+   // The longer follow distance keeps the full aircraft visible; the look target sits near its centre.
+   const chaseCameraLocal=new THREE.Vector3(0,215,560);
+   const chaseLookLocal=new THREE.Vector3(0,12,-55);
+   camera.position.copy(jet.localToWorld(chaseCameraLocal));
+   const chaseLookTarget=jet.localToWorld(chaseLookLocal);
+   camera.lookAt(chaseLookTarget);
   }
   if(alpineBackdrop){
    const h=heading*Math.PI/180,backdropDistance=15000;
